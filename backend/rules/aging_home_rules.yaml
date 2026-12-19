@@ -1,0 +1,55 @@
+# Source topics only. Severity, conditional priorities and P0 are project heuristics.
+# https://www.mohurd.gov.cn/file/2023/20230529/ed929eff-9a7a-427d-b6ec-34aae7566352.pdf
+- &mat
+  id: R-01
+  hazard: no_shower_anti_slip_mat
+  hazard_zh: 淋浴区未见防滑垫
+  conditions_any: []
+  level: high
+  is_mandatory_p0: true
+  suggestion: 核实地面防滑情况，必要时采用固定牢靠的防滑垫
+  source: 城市居家适老化改造指导手册（2023）第5章 卫生间防滑
+  version: v1.0
+  updated: '2026-12-19'
+- &step
+  <<: *mat
+  id: R-02
+  hazard: door_threshold
+  hazard_zh: 门槛高差
+  suggestion: 现场核实高差，评估消除高差或加装斜坡板的可行性
+  source: 城市居家适老化改造指导手册（2023）1.2 地面高差
+- &toilet
+  <<: *mat
+  id: R-03
+  hazard: no_toilet_grab_bar
+  hazard_zh: 马桶旁无扶手
+  conditions_any: [wheelchair, fall_risk]
+  is_mandatory_p0: false
+  suggestion: 请专业人员评估并安装马桶旁抓杆
+  source: 城市居家适老化改造指导手册（2023）卫生间改造表第11项 安装抓杆
+- &shower
+  <<: *toilet
+  id: R-04
+  hazard: no_shower_grab_bar
+  hazard_zh: 淋浴区无扶手
+  suggestion: 请专业人员评估并安装淋浴区抓杆
+- {<<: *toilet, id: R-05, conditions_any: [], level: medium}
+- {<<: *shower, id: R-06, conditions_any: [], level: medium}
+- &light
+  <<: *toilet
+  id: R-07
+  hazard: poor_night_lighting
+  hazard_zh: 夜间照明不足
+  conditions_any: [low_vision]
+  suggestion: 在起夜路线设置感应夜灯
+  source: 城市居家适老化改造指导手册（2023）图1 第9项
+- {<<: *light, id: R-08, conditions_any: [], level: medium}
+- &path
+  <<: *toilet
+  id: R-09
+  hazard: floor_clutter
+  hazard_zh: 地面杂物
+  level: medium
+  suggestion: 清理通道杂物
+  source: 项目自定义通道检查项
+- {<<: *path, id: R-10, conditions_any: [], level: low}

@@ -1,0 +1,7 @@
+# Handover benchmark inputs in CNY, not surveyed prices.
+no_shower_anti_slip_mat: [{name: 防滑垫, price: 40}]
+no_toilet_grab_bar: [{name: 马桶扶手安装, price: 180, quote_required: true}]
+no_shower_grab_bar: [{name: 淋浴扶手安装, price: 160, quote_required: true}]
+door_threshold: [{name: 斜坡板, price: 120}]
+poor_night_lighting: [{name: 感应夜灯, price: 35}]
+floor_clutter: [{name: 整理通道, price: 0}]

@@ -1,0 +1,9 @@
+pydantic>=2.7,<3
+fastapi
+uvicorn
+PyYAML
+pytest
+httpx
+Pillow
+python-dotenv
+httpx2

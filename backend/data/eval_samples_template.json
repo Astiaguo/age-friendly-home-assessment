@@ -1,0 +1,1 @@
+{"samples":[],"format":{"photo":"filename under private_photos/","room":"bathroom | hallway | bedroom | kitchen","conditions":[],"labels":{"<hazard>":{"present":"boolean","level":"high | medium | low | null"}}}}
