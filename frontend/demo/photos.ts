@@ -17,7 +17,7 @@ export const photos: Record<string, Spot[]> = {
       rule: "W02",
       title: l("No grab bar visible by the toilet", "马桶旁没看到扶手"),
       note: l(
-        "The vanity and glass screen flank the toilet. Neither shows a dedicated handhold for standing up.",
+        "No support for standing up is visible between the sink and shower.",
         "马桶夹在洗手台和玻璃隔断之间，起身时手边没有明显的专用扶手。",
       ),
     },
@@ -132,7 +132,7 @@ export const photos: Record<string, Spot[]> = {
       rule: "T02",
       title: l("The runner sits off center", "长地毯偏在过道一侧"),
       note: l(
-        "One edge runs through the walking line. Check for curling or slipping.",
+        "The rug edge crosses the walkway. Check for curling or slipping.",
         "地毯长边正好压在行走路线上，留意卷边或滑动。",
       ),
     },

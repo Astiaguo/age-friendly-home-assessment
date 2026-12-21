@@ -25,7 +25,7 @@ const titles = [
 ];
 const next = [
   L("Explore this home", "体验示例住宅"),
-  tr("选择房间"),
+  L("Choose rooms", "选择房间"),
   L("View photos", "查看照片"),
   L("Review details", "核对使用情况"),
   tr("分析并生成报告"),
@@ -83,7 +83,7 @@ function App() {
       />
       <small>
         {L(
-          "Same room answers and prices. Adjust them if daily needs differ.",
+          "Room details and quotes stay the same when you switch residents.",
           "沿用房间回答和报价。日常情况不同，可返回修改回答。",
         )}
       </small>
@@ -282,7 +282,7 @@ function App() {
               <>
                 <p>
                   {L(
-                    "Sample answers are filled in. Only change what differs.",
+                    "Review the sample answers and change any that don’t fit.",
                     "已填好示例回答。只改和家里不同的地方。",
                   )}
                 </p>
@@ -400,7 +400,7 @@ function App() {
               <>
                 <p>
                   {L(
-                    "Sample quotes in CNY. Edit them below.",
+                    "You can edit the sample prices below.",
                     "示例报价，单位为元。可在下方修改。",
                   )}
                 </p>

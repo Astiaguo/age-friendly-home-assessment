@@ -348,7 +348,11 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
       () => go("photo"),
     ],
     photo: [
-      target ? tr("补拍") + targets[target]?.[0] : tr("拍摄") + rooms[kind][0],
+      target
+        ? tr("补拍") + targets[target]?.[0]
+        : english
+          ? `${rooms[kind][0]} photos`
+          : tr("拍摄") + rooms[kind][0],
       mode === "demo"
         ? tr("示例住宅只使用模拟观察。")
         : tr("请在光线充足时拍摄"),
@@ -368,7 +372,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
       commit,
     ],
     report: [
-      name + tr("评估报告"),
+      english ? `${name} report` : name + tr("评估报告"),
       mode === "demo"
         ? tr("模拟示例 · 非实拍识别")
         : space?.source === "vision"

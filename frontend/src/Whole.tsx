@@ -404,8 +404,8 @@ export function Whole({
                   <b>
                     {english
                       ? c.percent === 70
-                        ? "Prices fall 30%"
-                        : "Prices rise 30%"
+                        ? "Prices fall by 30%"
+                        : "Prices rise by 30%"
                       : c.percent === 70
                         ? "降价 30%"
                         : "涨价 30%"}{" "}
@@ -414,14 +414,14 @@ export function Whole({
                   <br />
                   {lost.length > 0 && (
                     <>
-                      {english ? "Postpone " : "暂缓 "}
+                      {english ? "No longer covered · " : "暂缓 "}
                       {lost.map((j) => j.name).join(tr("、"))}
                       <br />
                     </>
                   )}
                   {extra.length > 0 && (
                     <>
-                      {english ? "Add " : "可以加做 "}
+                      {english ? "Now covered · " : "可以加做 "}
                       {extra.map((j) => j.name).join(tr("、"))}
                     </>
                   )}

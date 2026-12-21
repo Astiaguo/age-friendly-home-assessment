@@ -13,8 +13,8 @@ test("public walkthrough with synthetic observations", async ({
     await page.screenshot({
       animations: "disabled",
       path:
-        process.env.AFH_GALLERY === "1"
-          ? resolve("../docs/screens", name + ".png")
+        process.env.AFH_LOCAL_GALLERY === "1"
+          ? resolve("test-results/local-gallery", name + ".png")
           : info.outputPath(name + ".png"),
     });
   };
@@ -33,6 +33,7 @@ test("public walkthrough with synthetic observations", async ({
   await click("Try the Bathroom example");
   await click("View assessment");
   await expect(page.locator("article").first()).toBeVisible();
+  await expect(page.locator("h1")).toHaveText("Bathroom report");
   await shot("report");
   await click("Next");
   await page.getByText("Edit quotes").click();
