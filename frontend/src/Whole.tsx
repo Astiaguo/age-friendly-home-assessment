@@ -1,7 +1,8 @@
+import { tr, itemUnit, english } from "./locale";
 import { useState } from "react";
 import { labelFor } from "./household";
 import { useAllocation } from "./useAllocation";
-import { canShare, order, priceBreak, type Draft } from "./planning";
+import { canShare, order, type Draft } from "./planning";
 import { decideBudget, downloadDecision } from "./decision";
 import type { HomeReport, Snapshot, Person } from "./household";
 export function Whole({
@@ -10,7 +11,9 @@ export function Whole({
   result,
   d,
   set,
+  standalone = false,
 }: {
+  standalone?: boolean;
   home: Snapshot;
   person: Person;
   result: HomeReport;
@@ -37,12 +40,12 @@ export function Whole({
         )
         .map((r) => ({
           key: s.id + "-" + r.id,
-          text: labelFor(home, s) + " · " + r.fact,
+          text: labelFor(home, s) + " · " + tr(r.fact),
         })),
     );
 
   const { listed, gap } = local;
-  const remote = useAllocation(jobs, cap, local);
+  const remote = useAllocation(jobs, cap, local, !standalone);
   const cases = local.cases;
   const current = cases[1];
 
@@ -60,20 +63,20 @@ export function Whole({
         <span>
           {j.name}
           <small>
-            {["", "一般", "优先", "紧急"][j.level]}
+            {["", tr("一般"), tr("优先"), tr("紧急")][j.level]}
             {j.first
-              ? " · 同级优先"
+              ? tr(" · 同级优先")
               : j.need === 2
-                ? " · 日常必需"
+                ? tr(" · 日常必需")
                 : j.need === 1
-                  ? " · 与长者情况相关"
+                  ? tr(" · 与长者情况相关")
                   : ""}
           </small>
         </span>
         <b>
           {j.price === undefined
-            ? "未报价"
-            : (d.prices?.[j.id] ? "" : "参考 ") + "¥" + j.price}
+            ? tr("未报价")
+            : (d.prices?.[j.id] ? "" : tr("参考 ")) + "¥" + j.price}
         </b>
       </div>
     );
@@ -102,13 +105,13 @@ export function Whole({
   return (
     <div className="assessment whole">
       <section className="panel pad">
-        {amount("全屋预算（元）", limit, "不限", (v) =>
+        {amount(tr("全屋预算（元）"), limit, tr("不限"), (v) =>
           set({ ...d, limit: v }),
         )}
         {limit !== "" && (
           <input
             type="range"
-            aria-label="调整全屋预算"
+            aria-label={tr("调整全屋预算")}
             min={0}
             max={Math.max(
               20000,
@@ -120,35 +123,46 @@ export function Whole({
             onChange={(e) => set({ ...d, limit: e.target.value })}
           />
         )}
-        <h2 aria-live="polite">全屋预计花费 ¥{cases[1].total}</h2>
+        <h2 aria-live="polite">
+          {tr("全屋预计花费 ¥")}
+          {cases[1].total}
+        </h2>
         {urgent.length > 0 && (
           <div className="urgent-reserve" role="status">
-            <b>优先处理 · {urgent.map((j) => j.name).join("、")}</b>
+            <b>
+              {tr("优先处理 ·")} {urgent.map((j) => j.name).join(tr("、"))}
+            </b>
             {current.urgentGap > 0 && (
-              <span>已计价的紧急项目还差 ¥{current.urgentGap}</span>
+              <span>
+                {tr("已计价的紧急项目还差 ¥")}
+                {current.urgentGap}
+              </span>
             )}
             {current.pendingUrgent.length > 0 && (
-              <span>请先补充紧急项目报价或确认计入</span>
+              <span>{tr("请先补充紧急项目报价或确认计入")}</span>
             )}
           </div>
         )}
         {cap !== undefined && (
           <strong className="balance">
-            {current.hold ? "已预留" : "剩余"} ¥{cap - current.total}
+            {current.hold ? tr("已预留") : tr("剩余")} ¥{cap - current.total}
           </strong>
         )}
         <p>
-          全屋 {jobs.length} 项 · 合计 ¥{listed}
-          {gap ? " · 还差 ¥" + gap : ""}
-          {count ? " · " + count + " 项未报价" : ""}
+          {english
+            ? `${jobs.length} ${itemUnit(jobs.length)} · ${count ? "Subtotal" : "Total"} ¥`
+            : `全屋 ${jobs.length} 项 · 合计 ¥`}
+          {listed}
+          {gap ? tr(" · 还差 ¥") + gap : ""}
+          {count ? " · " + count + tr(" 项未报价") : ""}
         </p>
       </section>
       {!room && q && (
         <section className="panel pad preference">
           {q.pick === undefined ? (
             <>
-              <h3>平时哪件事更费劲？</h3>
-              <p>预算不够全做，选一项优先安排。</p>
+              <h3>{tr("平时哪件事更费劲？")}</h3>
+              <p>{tr("预算不够全做，选一项优先安排。")}</p>
               {q.options.map((j) => (
                 <button
                   key={j.id}
@@ -168,55 +182,64 @@ export function Whole({
                   set({ ...d, answer: { key: q.key, pick: null } })
                 }
               >
-                说不清，按原方案
+                {tr("说不清，按原方案")}{" "}
               </button>
             </>
           ) : (
             <>
               <span>
-                {q.chosen ? "优先安排 · " + q.chosen.name : "已沿用原方案"}
+                {q.chosen
+                  ? tr("优先安排 · ") + q.chosen.name
+                  : tr("已沿用原方案")}
               </span>
               <button
                 className="link"
                 onClick={() => set({ ...d, answer: undefined })}
               >
-                重新选择
+                {tr("重新选择")}{" "}
               </button>
             </>
           )}
         </section>
       )}
       <details className="panel explain">
-        <summary>为什么先做这些？</summary>
-        {new URLSearchParams(location.search).get("replay") === "1" && (
-          <button
-            className="link"
-            onClick={() =>
-              downloadDecision(
-                home,
-                person,
-                result,
-                d,
-                remote.verified
-                  ? "verified"
-                  : remote.mismatch
-                    ? "mismatch"
-                    : remote.offline
-                      ? "offline"
-                      : "local",
-              )
-            }
-          >
-            导出本次决策记录
-          </button>
-        )}
+        <summary>{tr("为什么先做这些？")}</summary>
+        {!standalone &&
+          new URLSearchParams(location.search).get("replay") === "1" && (
+            <button
+              className="link"
+              onClick={() =>
+                downloadDecision(
+                  home,
+                  person,
+                  result,
+                  d,
+                  remote.verified
+                    ? "verified"
+                    : remote.mismatch
+                      ? "mismatch"
+                      : remote.offline
+                        ? "offline"
+                        : "local",
+                )
+              }
+            >
+              {tr("导出本次决策记录")}{" "}
+            </button>
+          )}
         <p>
-          同级先看你标记的项目，再看日常必需的支撑和坐具、长者的使用情况，最后比较价格。
+          {tr(
+            "同级先看你标记的项目，再看日常必需的支撑和坐具、长者的使用情况，最后比较价格。",
+          )}{" "}
         </p>
-        <p>想换一项，在报价里点「同级优先」。</p>
+        <p>{tr("想换一项，在报价里点「同级优先」。")}</p>
       </details>
       {home.spaces.length > 1 && (
-        <div className="filters" role="group" aria-label="按房间查看全屋分配">
+        <div
+          className="filters"
+          role="group"
+          aria-label={tr("按房间查看全屋分配")}
+        >
           {[...new Set(["", ...home.spaces.map((s) => s.id)])].map((id) => (
             <button
               key={id}
@@ -228,62 +251,70 @@ export function Whole({
                     home,
                     home.spaces.find((s) => s.id === id)!,
                   )
-                : "全屋"}
+                : tr("全屋")}
             </button>
           ))}
         </div>
       )}
       {room && (
         <p className="filter-note">
-          只看
+          {tr("只看")}{" "}
           {labelFor(
             home,
             home.spaces.find((s) => s.id === room)!,
           )}{" "}
-          · 全屋预算不变
+          {tr("· 全屋预算不变")}{" "}
         </p>
       )}
-      {remote.offline && <small>已在手机上计算</small>}
+      {remote.offline && <small>{tr("已在手机上计算")}</small>}
       <div className="panel pad selected-jobs" aria-live="polite">
-        <h3>这次做 · {chosen.length} 项</h3>
+        <h3>
+          {tr("这次做 ·")} {chosen.length} {itemUnit(chosen.length)}
+        </h3>
         {chosen.map(line)}
         {!chosen.length && (
           <p>
             {current.hold
-              ? "先为紧急项目留出预算。"
+              ? tr("先为紧急项目留出预算。")
               : later.length
-                ? "当前预算不够。"
+                ? tr("当前预算不够。")
                 : pending.length
-                  ? "请先填写报价或勾选参考价。"
-                  : "本房间暂无项目。"}
+                  ? tr("请先填写报价或勾选参考价。")
+                  : tr("本房间暂无项目。")}
           </p>
         )}
       </div>
       {later.length > 0 && (
         <div className="panel pad deferred-jobs">
           <h3>
-            {current.hold ? "暂缓安排" : "超出预算"} · {later.length} 项
+            {current.hold ? tr("暂缓安排") : tr("超出预算")} · {later.length}{" "}
+            {itemUnit(later.length)}{" "}
           </h3>
           {later.map(line)}
         </div>
       )}
       {pending.length > 0 && (
         <details className="panel pad">
-          <summary>未计入 · {pending.length} 项</summary>
+          <summary>
+            {tr("未计入 ·")} {pending.length} {itemUnit(pending.length)}
+          </summary>
           {pending.map(line)}
         </details>
       )}
       {unresolved.length > 0 && (
         <details className="panel explain">
-          <summary>还没算进预算的情况 · {unresolved.length} 项</summary>
+          <summary>
+            {tr("还没算进预算的情况 ·")} {unresolved.length}{" "}
+            {itemUnit(unresolved.length)}
+          </summary>
           {unresolved.map((item) => (
             <p key={item.key}>{item.text}</p>
           ))}
-          <small>回到报告，选好使用情况后再算。</small>
+          <small>{tr("回到报告，选好使用情况后再算。")}</small>
         </details>
       )}
       <details className="panel quotes">
-        <summary>填写或修改报价</summary>
+        <summary>{tr("填写或修改报价")}</summary>
         {home.spaces
           .filter((s) => (!room || room === s.id) && canShare(result, s.id))
           .map((s) => (
@@ -298,7 +329,7 @@ export function Whole({
                   })
                 }
               />
-              {labelFor(home, s)} · 便位和淋浴区共用呼叫器
+              {labelFor(home, s)} {tr("· 便位和淋浴区共用呼叫器")}{" "}
             </label>
           ))}
         {raw
@@ -306,13 +337,15 @@ export function Whole({
           .map((j) => (
             <section className="quote-item" key={j.id}>
               <div className="quote-head">
-                <small>{["", "一般", "优先", "紧急"][j.level]}</small>
+                <small>
+                  {["", tr("一般"), tr("优先"), tr("紧急")][j.level]}
+                </small>
                 <h3>{j.name}</h3>
               </div>
               {amount(
-                "报价（元）",
+                tr("报价（元）"),
                 d.prices?.[j.id] ?? "",
-                j.reference ? "参考 " + j.reference : "未报价",
+                j.reference ? tr("参考 ") + j.reference : tr("未报价"),
                 (v) => set({ ...d, prices: { ...d.prices, [j.id]: v } }),
               )}
               <div className="quote-actions">
@@ -327,10 +360,10 @@ export function Whole({
                     })
                   }
                 >
-                  同级优先
+                  {tr("同级优先")}{" "}
                 </button>
                 <label>
-                  计入试算
+                  {tr("计入试算")}{" "}
                   <input
                     type="checkbox"
                     checked={j.ready}
@@ -349,41 +382,16 @@ export function Whole({
       {!room &&
         (jobs.some((j) => j.ready && j.price !== undefined) ? (
           <details className="panel pad">
-            <summary>报价 ±30% 试算</summary>
-            {cap !== undefined && (
-              <>
-                {local.stable.size > 0 && (
-                  <p>
-                    始终能做 ·{" "}
-                    {jobs
-                      .filter((j) => local.stable.has(j.id))
-                      .map((j) => j.name)
-                      .join("、")}
-                  </p>
-                )}
-                {!local.changes.length && (
-                  <p>报价一起涨跌 30% 以内，清单不变。</p>
-                )}
-                {local.changes.map(({ direction, percent, removed, added }) => {
-                  const rounded = Number(percent.toFixed(2));
-                  const amount =
-                    (rounded !== percent ? "约" : "") + rounded + "%";
-                  return (
-                    <p key={direction}>
-                      {direction === "up"
-                        ? percent === 0
-                          ? "一涨价"
-                          : "整体涨幅超过" + amount
-                        : "整体降幅达到" + amount}
-                      {removed.length > 0 &&
-                        "，暂缓" + removed.map((j) => j.name).join("、")}
-                      {added.length > 0 &&
-                        "，可加做" + added.map((j) => j.name).join("、")}
-                    </p>
-                  );
-                })}
-              </>
-            )}
+            <summary>{tr("报价 ±30% 试算")}</summary>
+            <p>
+              {cap === undefined
+                ? english
+                  ? "No budget limit."
+                  : "预算不限。"
+                : english
+                  ? `Budget stays at ¥${cap}. Only prices change.`
+                  : `预算仍是 ${cap} 元，只调整报价。`}
+            </p>
             {[cases[0], cases[2]].map((c) => {
               const lost = jobs.filter(
                 (j) => cases[1].ids.has(j.id) && !c.ids.has(j.id),
@@ -393,47 +401,36 @@ export function Whole({
               );
               return (
                 <p key={c.percent}>
-                  {c.percent === 70 ? "降" : "涨"}价 30% · ¥{c.total}
+                  <b>
+                    {english
+                      ? c.percent === 70
+                        ? "Prices fall 30%"
+                        : "Prices rise 30%"
+                      : c.percent === 70
+                        ? "降价 30%"
+                        : "涨价 30%"}{" "}
+                    · ¥{c.total}
+                  </b>
                   <br />
-                  {lost.length
-                    ? "少做 " + lost.map((j) => j.name).join("、") + " "
-                    : ""}
-                  {extra.length
-                    ? "多做 " + extra.map((j) => j.name).join("、")
-                    : ""}
-                  {!lost.length && !extra.length ? "项目不变" : ""}
+                  {lost.length > 0 && (
+                    <>
+                      {english ? "Postpone " : "暂缓 "}
+                      {lost.map((j) => j.name).join(tr("、"))}
+                      <br />
+                    </>
+                  )}
+                  {extra.length > 0 && (
+                    <>
+                      {english ? "Add " : "可以加做 "}
+                      {extra.map((j) => j.name).join(tr("、"))}
+                    </>
+                  )}
+                  {!lost.length && !extra.length && tr("项目不变")}
                 </p>
               );
             })}
           </details>
         ) : null)}
-      {!room && limit && jobs.some((j) => j.ready && j.price !== undefined) && (
-        <details className="panel pad">
-          <summary>单项报价变多少会影响清单？</summary>
-          {jobs.map((j) => {
-            const change = priceBreak(jobs, j.id, Number(limit));
-            if (!change) return null;
-            return (
-              <div key={j.id}>
-                <h3>
-                  {j.name} · ¥{j.price}
-                </h3>
-                <p>
-                  {change.chosen ? "涨到" : "降到"} ¥{change.price}
-                  {change.removed.length
-                    ? "，预算不够做" +
-                      change.removed.map((x) => x.name).join("、")
-                    : ""}
-                  {change.added.length
-                    ? "，可做" + change.added.map((x) => x.name).join("、")
-                    : ""}
-                  。
-                </p>
-              </div>
-            );
-          })}
-        </details>
-      )}
     </div>
   );
 }

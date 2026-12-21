@@ -1,3 +1,4 @@
+import { english, tr, setLanguage } from "./locale";
 import { Whole } from "./Whole";
 import type { Draft } from "./planning";
 import { Matrix } from "./matrix";
@@ -53,7 +54,7 @@ function Rooms({ room, select }: { room: Room; select: (r: Room) => void }) {
           </svg>
           <b>{rooms[k][0]}</b>
           <small>
-            {k === "hallway" ? "通道、楼梯及阳台检查" : rooms[k][1]}
+            {k === "hallway" ? tr("通道、楼梯及阳台检查") : rooms[k][1]}
           </small>
         </button>
       ))}
@@ -82,24 +83,36 @@ function App() {
       <nav>
         <div className="brand">
           <Icon index={0} />
-          长者友好家
+          {tr("长者友好家")}{" "}
         </div>
-        <small>本地体验版</small>
+        <select
+          className="language"
+          aria-label={english ? "Language" : "语言"}
+          value={english ? "en" : "zh"}
+          onChange={(event) => {
+            setLanguage(event.currentTarget.value);
+          }}
+        >
+          <option value="en" lang="en">
+            English
+          </option>
+          <option value="zh" lang="zh-CN">
+            简体中文
+          </option>
+        </select>
       </nav>
       <section>
-        <img src="/living.svg" alt="阳光洒进摆着蓝色沙发和绿植的客厅" />
+        <img src="/living.svg" alt={tr("阳光洒进摆着蓝色沙发和绿植的客厅")} />
         <h1>
-          让家更安心。
-          <br />
-          <span>从一个房间开始。</span>
+          {tr("让家更安心。")} <br />
+          <span>{tr("从一个房间开始。")}</span>
         </h1>
         <p>
-          拍下熟悉的角落，找出容易忽略的隐患，
-          <br />
-          为家人安排预算内的改造。
+          {tr("拍下熟悉的角落，找出容易忽略的隐患，")} <br />
+          {tr("为家人安排预算内的改造。")}{" "}
         </p>
         <button className="primary" onClick={() => start(false)}>
-          开始居家评估
+          {tr("开始居家评估")}{" "}
         </button>
         <button
           className="link"
@@ -107,9 +120,9 @@ function App() {
             start(true);
           }}
         >
-          先看浴室示例
+          {tr("先看浴室示例")}{" "}
         </button>
-        <small>示例使用模拟数据，无需拍照</small>
+        <small>{tr("示例使用模拟数据，无需拍照")}</small>
       </section>
     </main>
   );
@@ -215,7 +228,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
     const next = {
       ...draft,
       label:
-        draft.label.trim() || "长者 " + (i < 0 ? people.length + 1 : i + 1),
+        draft.label.trim() || tr("长者 ") + (i < 0 ? people.length + 1 : i + 1),
       resident: { ...draft.resident, revision: draft.resident.revision + 1 },
     };
     setPeople(
@@ -296,7 +309,8 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
       } else go("room");
     }
     if (step === "review") {
-      if (incomplete && !window.confirm("放弃还没有采纳的补充内容？")) return;
+      if (incomplete && !window.confirm(tr("放弃还没有采纳的补充内容？")))
+        return;
       write("");
       propose([]);
       save("");
@@ -318,57 +332,61 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
   const screens: Record<Stage, [string, string, string, () => void]> = {
     home: ["", "", "", exit],
     profile: [
-      home ? "长者档案" : "长者的日常情况",
-      home ? "房间记录会保留，不需要再拍照。" : "选择符合的情况，可多选",
-      home ? "保存并查看报告" : "选择房间",
+      home ? tr("长者档案") : tr("长者的日常情况"),
+      home
+        ? tr("房间记录会保留，不需要再拍照。")
+        : tr("选择符合的情况，可多选"),
+      home ? tr("保存并查看报告") : tr("选择房间"),
       savePerson,
     ],
     room: [
-      home ? "添加房间" : "想看看哪个房间？",
+      home ? tr("添加房间") : tr("想看看哪个房间？"),
       home
-        ? "已有房间会保留，也能添加第二个同类空间。"
-        : "可以逐个添加，本次评估中随时切换。",
-      "查看拍摄指引",
+        ? tr("已有房间会保留，也能添加第二个同类空间。")
+        : tr("可以逐个添加，本次评估中随时切换。"),
+      tr("查看拍摄指引"),
       () => go("photo"),
     ],
     photo: [
-      target ? "补拍" + targets[target]?.[0] : "拍摄" + rooms[kind][0],
-      mode === "demo" ? "示例住宅只使用模拟观察。" : "请在光线充足时拍摄",
+      target ? tr("补拍") + targets[target]?.[0] : tr("拍摄") + rooms[kind][0],
+      mode === "demo"
+        ? tr("示例住宅只使用模拟观察。")
+        : tr("请在光线充足时拍摄"),
       "",
       () => {},
     ],
     review: [
-      editing ? "修改" + name : "核对房间情况",
+      editing ? tr("修改") + name : tr("核对房间情况"),
       sample
-        ? "AI 分析演示 · 模拟观察"
+        ? tr("AI 分析演示 · 模拟观察")
         : editing
-          ? "修改将同步给本次所有长者"
+          ? tr("修改将同步给本次所有长者")
           : pending?.source === "vision"
-            ? "AI 初步观察 · 请确认"
-            : "手动核对",
-      "分析并生成报告",
+            ? tr("AI 初步观察 · 请确认")
+            : tr("手动核对"),
+      tr("分析并生成报告"),
       commit,
     ],
     report: [
-      name + "评估报告",
+      name + tr("评估报告"),
       mode === "demo"
-        ? "模拟示例 · 非实拍识别"
+        ? tr("模拟示例 · 非实拍识别")
         : space?.source === "vision"
-          ? "AI 辅助 · 经用户核对"
-          : "住宅自查 · 用户填写",
-      report && !hasWork ? "补充或修改回答" : "下一步",
+          ? tr("AI 辅助 · 经用户核对")
+          : tr("住宅自查 · 用户填写"),
+      report && !hasWork ? tr("补充或修改回答") : tr("下一步"),
       () => (hasWork ? go(legacy ? "budget" : "whole") : editSpace()),
     ],
     whole: [
-      "全屋改造预算",
-      person.label + " · 报价与 ±30% 试算",
-      "返回报告",
+      tr("全屋改造预算"),
+      person.label + tr(" · 报价与 ±30% 试算"),
+      tr("返回报告"),
       () => go("report"),
     ],
     budget: [
-      "浴室示例预算",
-      "模拟方案",
-      "重新选择长者情况",
+      tr("浴室示例预算"),
+      tr("模拟方案"),
+      tr("重新选择长者情况"),
       () => editPerson(person),
     ],
   };
@@ -385,18 +403,18 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
     <>
       <main>
         <nav>
-          <button onClick={back}>上一步</button>
-          <b>长者友好家</b>
+          <button onClick={back}>{tr("上一步")}</button>
+          <b>{tr("长者友好家")}</b>
           <button
             onClick={() => {
               if (
                 !home ||
-                window.confirm("结束本次评估？所有房间和长者档案都会清空。")
+                window.confirm(tr("结束本次评估？所有房间和长者档案都会清空。"))
               )
                 exit();
             }}
           >
-            {home ? "结束评估" : "首页"}
+            {home ? tr("结束评估") : tr("首页")}
           </button>
         </nav>
         <div className="track">
@@ -441,7 +459,11 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
           {step === "review" && pending && (
             <>
               {photo && (
-                <img className="review" src={photo} alt="当前核对的房间照片" />
+                <img
+                  className="review"
+                  src={photo}
+                  alt={tr("当前核对的房间照片")}
+                />
               )}
               <FamilyNotes
                 space={pending}
@@ -458,7 +480,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                   ([k, v]) => targets[k as Hazard] && v === "unclear",
                 ) && (
                   <div className="extra-shot">
-                    <b>还有没拍清的地方？</b>
+                    <b>{tr("还有没拍清的地方？")}</b>
                     <div className="chips">
                       {(Object.keys(pending.answers) as Hazard[])
                         .filter(
@@ -473,11 +495,14 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                               go("photo");
                             }}
                           >
-                            补拍{targets[k]?.[0]}
+                            {tr("补拍")}
+                            {targets[k]?.[0]}
                           </button>
                         ))}
                     </div>
-                    <small>补拍只更新所选区域，也可以直接在下方回答。</small>
+                    <small>
+                      {tr("补拍只更新所选区域，也可以直接在下方回答。")}
+                    </small>
                   </div>
                 )}
               <Review
@@ -488,7 +513,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                 answers={pending.answers}
                 set={(answers, k) =>
                   setPending(
-                    decide(pending, k, answers[k] ?? "unclear", "手动核对"),
+                    decide(pending, k, answers[k] ?? "unclear", tr("手动核对")),
                   )
                 }
                 ai={pending.source === "vision" && !editing}
@@ -499,10 +524,15 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
             <>
               <div className="house panel">
                 <div className="between">
-                  <b>我的住宅 · {home.spaces.length} 个房间</b>
+                  <b>
+                    {tr("我的住宅 ·")} {home.spaces.length}{" "}
+                    {english && home.spaces.length === 1
+                      ? "room"
+                      : tr("个房间")}
+                  </b>
                   {home.spaces.length < 24 && (
                     <button className="blue" onClick={addSpace}>
-                      ＋ 添加房间
+                      {tr("＋ 添加房间")}{" "}
                     </button>
                   )}
                 </div>
@@ -518,12 +548,12 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                   ))}
                 </div>
                 <div className="between">
-                  <b>为谁评估</b>
+                  <b>{tr("为谁评估")}</b>
                   <button
                     className="blue"
                     onClick={() => editPerson(newPerson(people.length + 1))}
                   >
-                    ＋ 添加长者
+                    {tr("＋ 添加长者")}{" "}
                   </button>
                 </div>
                 <div className="chips">
@@ -542,7 +572,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                     </button>
                   ))}
                   <button className="blue" onClick={() => editPerson(person)}>
-                    编辑档案
+                    {tr("编辑档案")}{" "}
                   </button>
                 </div>
                 <ResidentContext person={person} room={space.room} />
@@ -555,7 +585,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                     showLegacy(false);
                   }}
                 >
-                  按家人情况评估
+                  {tr("按家人情况评估")}{" "}
                 </button>
               )}
 
@@ -604,7 +634,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                 go("whole");
               }}
             >
-              按家人情况算全屋预算
+              {tr("按家人情况算全屋预算")}{" "}
             </button>
           )}
           {step === "budget" && legacy && (
@@ -630,7 +660,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
             !report &&
             (error ? (
               <div role="alert" className="panel pad">
-                评估服务暂时无法连接。
+                {tr("评估服务暂时无法连接。")}{" "}
                 <button
                   className="blue"
                   onClick={() => {
@@ -638,12 +668,12 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                     setRetry((x) => x + 1);
                   }}
                 >
-                  重新尝试
+                  {tr("重新尝试")}{" "}
                 </button>
               </div>
             ) : (
               <p role="status" className="working">
-                正在整理各房间的建议…
+                {tr("正在整理各房间的建议…")}{" "}
               </p>
             ))}
         </section>
@@ -661,7 +691,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
               onClick={next}
             >
               {step === "review" && incomplete
-                ? "请先处理上方的补充内容"
+                ? tr("请先处理上方的补充内容")
                 : action}
             </button>
           </div>
@@ -670,4 +700,6 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
     </>
   );
 }
+document.documentElement.lang = english ? "en" : "zh-CN";
+document.title = tr("长者友好家");
 createRoot(document.getElementById("root")!).render(<App />);

@@ -2,6 +2,8 @@
 import { test, expect } from "@playwright/test";
 import { resolve } from "node:path";
 
+test.use({ storageState: { cookies: [], origins: [] } });
+
 test("public walkthrough with synthetic observations", async ({
   page,
 }, info) => {
@@ -19,43 +21,49 @@ test("public walkthrough with synthetic observations", async ({
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   await page.goto("/");
-  await expect(page.getByText("开始居家评估")).toBeVisible();
+  await expect(page.getByText("Start assessment")).toBeVisible();
   await shot("start");
-  await click("开始居家评估");
-  await click("使用拐杖");
-  await click("选择房间");
-  await page.getByText("浴室", { exact: true }).click();
-  await click("查看拍摄指引");
+  await click("Start assessment");
+  await click("Uses a cane");
+  await click("Choose a room");
+  await page.getByText("Bathroom", { exact: true }).click();
+  await click("View photo guide");
   await expect(page.locator(".viewfinder")).toBeVisible();
   await shot("guide");
-  await click("不用照片，体验浴室示例");
-  await click("分析并生成报告");
+  await click("Try the Bathroom example");
+  await click("View assessment");
   await expect(page.locator("article").first()).toBeVisible();
   await shot("report");
-  await click("下一步");
-  await page.getByText("填写或修改报价").click();
+  await click("Next");
+  await page.getByText("Edit quotes").click();
   await page
     .locator(".quote-item")
-    .filter({ hasText: "清通道" })
-    .getByLabel("报价（元）")
+    .filter({ hasText: "Clear the path" })
+    .getByLabel("Quote (CNY)")
     .fill("180");
-  await page.getByText("填写或修改报价").click();
-  await page.getByLabel("全屋预算（元）").fill("300");
-  await expect(page.locator(".selected-jobs")).toContainText("清通道");
-  await expect(page.locator(".deferred-jobs")).toContainText("装夜灯");
-  await page.getByLabel("全屋预算（元）").blur();
-  await expect(page.locator(".balance")).toHaveText("剩余 ¥120");
+  await page.getByText("Edit quotes").click();
+  await page.getByLabel("Home budget (CNY)").fill("300");
+  await expect(page.locator(".selected-jobs")).toContainText("Clear the path");
+  await expect(page.locator(".deferred-jobs")).toContainText(
+    "Add a night light",
+  );
+  await page.getByLabel("Home budget (CNY)").blur();
+  await expect(page.locator(".balance")).toHaveText("Left ¥120");
   await shot("budget");
-  await click("返回报告");
-  await click("编辑档案");
-  await click("行动自如");
-  await click("视力下降");
-  await click("保存并查看报告");
-  await expect(page.locator("article h2").first()).toHaveText("装夜灯");
-  await click("下一步");
-  await expect(page.getByLabel("全屋预算（元）")).toHaveValue("300");
-  await expect(page.locator(".selected-jobs")).toContainText("装夜灯");
-  await expect(page.locator(".deferred-jobs")).toContainText("清通道");
-  await expect(page.locator(".balance")).toHaveText("剩余 ¥100");
+  await click("Back to report");
+  await click("Edit profile");
+  await click("Walks independently");
+  await click("Reduced vision");
+  await click("Save and view report");
+  await expect(page.locator("article h2").first()).toHaveText(
+    "Add a night light",
+  );
+  await click("Next");
+  await expect(page.getByLabel("Home budget (CNY)")).toHaveValue("300");
+  await expect(page.locator(".selected-jobs")).toContainText(
+    "Add a night light",
+  );
+  await expect(page.locator(".deferred-jobs")).toContainText("Clear the path");
+  await expect(page.locator(".balance")).toHaveText("Left ¥100");
   await shot("vision");
 });

@@ -6,6 +6,15 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${port}`,
     viewport: { width: 390, height: 844 },
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: `http://127.0.0.1:${port}`,
+          localStorage: [{ name: "afh.lang", value: "zh" }],
+        },
+      ],
+    },
     hasTouch: true,
   },
   webServer: {

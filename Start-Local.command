@@ -2,7 +2,7 @@
 set -eu
 cd "${0:A:h}"
 if [[ ! -x .venv/bin/python || ! -f frontend/dist/index.html ]]; then
-  echo '请先按 README 安装依赖并构建前端。'
+  echo 'Follow the README to install dependencies and build the frontend first.'
   exit 1
 fi
 cd backend
@@ -21,7 +21,7 @@ with socket.socket() as sock:
         async def startup(self, sockets=None):
             await super().startup(sockets=sockets)
             if self.started:
-                print(f"长者友好家 · {url} · 按 Control+C 停止服务")
+                print(f"Age-Friendly Home · {url} · Press Control+C to stop")
                 threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
 
     Preview(uvicorn.Config("src.mobile:app")).run(sockets=[sock])

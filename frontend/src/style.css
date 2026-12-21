@@ -982,3 +982,22 @@ html {
 .whole .preference button small{color:#536175;font-size:14px}
 .whole .preference .link{justify-self:start;min-height:44px}
 .whole .urgent-reserve{display:grid;gap:6px;margin:14px 0;padding:14px 16px;border-radius:16px;background:#fff4e7;color:#814410;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.home .language {
+  width: auto;
+  min-height: 44px;
+  margin: 0;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--blue);
+  background: transparent;
+  border: 0;
+  border-radius: 12px;
+}
+:lang(en) .home h1 {font-size:clamp(26px,7.6vw,40px);letter-spacing:-.04em}
+html[lang=en] h1 {letter-spacing:-.035em;line-height:1.14}
+html[lang=en] :is(button, .brand, h2, summary, .between > *, .row > *) {overflow-wrap:anywhere;min-width:0}
+html[lang=en] .primary {height:auto;min-height:54px;padding:12px;line-height:1.25}
+html[lang=en] .home p {text-wrap:balance}
+html[lang=en] .home p br {display:none}
+html[lang=en] .brand {font-size:clamp(14px,4vw,17px)}

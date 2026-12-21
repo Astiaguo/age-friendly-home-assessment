@@ -29,3 +29,7 @@ decision-*.json
 reference-v*.json
 scored-v*.json
 *.zip
+
+# Phase 8 local-only photos and generated site
+/frontend/demo/private/
+/frontend/demo/site/

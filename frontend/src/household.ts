@@ -1,3 +1,4 @@
+import { tr } from "./locale";
 import type { Detail, Feature } from "./fusion";
 import {
   type Answers,
@@ -10,6 +11,7 @@ import {
 export type Space = {
   id: string;
   room: Room;
+  displayName?: string;
   source: "manual" | "vision" | "sample";
   answers: Answers;
   details?: Partial<Record<Detail, boolean>>;
@@ -47,7 +49,7 @@ export type HomeReport = {
 
 export function newPerson(index: number, conditions: Condition[] = []): Person {
   return {
-    label: "长者 " + index,
+    label: tr("长者 ") + index,
     budgets: {},
     resident: {
       id: "p" + index,
@@ -65,7 +67,7 @@ export function commitSpace(
 ): Snapshot {
   const spaces = home?.spaces ?? [];
   const mode = space.source === "sample" ? "demo" : "live";
-  if (home && home.mode !== mode) throw Error("请分开使用示例与实拍数据");
+  if (home && home.mode !== mode) throw Error(tr("请分开使用示例与实拍数据"));
   return {
     mode,
     revision: (home?.revision ?? 0) + 1,
@@ -75,6 +77,7 @@ export function commitSpace(
   };
 }
 export function labelFor(home: Snapshot, space: Space) {
+  if (space.displayName) return space.displayName;
   const same = home.spaces.filter((s) => s.room === space.room);
   return (
     rooms[space.room][0] +

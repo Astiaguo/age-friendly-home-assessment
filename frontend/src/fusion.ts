@@ -1,17 +1,18 @@
+import { tr } from "./locale";
 import { questions, type Hazard, type Answers } from "./api";
 import type { Space } from "./household";
 
 export const facts = {
-  door_threshold: ["入口有高差", "入口没有高差"],
-  floor_clutter: ["通道有杂物", "通道没有杂物"],
-  poor_night_lighting: ["夜间照明不足", "夜间照明充足"],
-  no_toilet_grab_bar: ["马桶旁没有扶手", "马桶旁有扶手"],
-  no_shower_grab_bar: ["淋浴区没有扶手", "淋浴区有扶手"],
-  no_shower_anti_slip_mat: ["淋浴区没有防滑垫", "淋浴区有防滑垫"],
-  anti_slip_tile: ["使用防滑砖", "未使用防滑砖"],
-  slippery: ["使用时会打滑", "使用时不易打滑"],
-  missing_night_light: ["没有夜灯", "有夜灯"],
-  standing_water: ["有积水", "没有积水"],
+  door_threshold: [tr("入口有高差"), tr("入口没有高差")],
+  floor_clutter: [tr("通道有杂物"), tr("通道没有杂物")],
+  poor_night_lighting: [tr("夜间照明不足"), tr("夜间照明充足")],
+  no_toilet_grab_bar: [tr("马桶旁没有扶手"), tr("马桶旁有扶手")],
+  no_shower_grab_bar: [tr("淋浴区没有扶手"), tr("淋浴区有扶手")],
+  no_shower_anti_slip_mat: [tr("淋浴区没有防滑垫"), tr("淋浴区有防滑垫")],
+  anti_slip_tile: [tr("使用防滑砖"), tr("未使用防滑砖")],
+  slippery: [tr("使用时会打滑"), tr("使用时不易打滑")],
+  missing_night_light: [tr("没有夜灯"), tr("有夜灯")],
+  standing_water: [tr("有积水"), tr("没有积水")],
 };
 export type Feature = keyof typeof facts;
 export type Detail = Exclude<Feature, Hazard>;
@@ -54,7 +55,7 @@ export function mergePhoto(space: Space, incoming: Answers, target?: Hazard) {
       (target && key !== target)
     )
       continue;
-    const origin = "照片 " + n;
+    const origin = tr("照片 ") + n;
     const old = reading(space, key);
     if (typeof old === "boolean" && old !== v)
       conflicts.push({ feature: key, value: v, origin });

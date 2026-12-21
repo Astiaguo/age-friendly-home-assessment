@@ -1,3 +1,4 @@
+import { tr } from "./locale";
 import { profiles, type Condition, type Level, type Report } from "./api";
 import { paths } from "./icons";
 export function Icon({ index }: { index: number }) {
@@ -48,7 +49,9 @@ export function Profile({
           </button>
         ))}
       </div>
-      <p className="note">前四项单选，其余可多选。选择会影响改造优先级。</p>
+      <p className="note">
+        {tr("前四项单选，其余可多选。选择会影响改造优先级。")}
+      </p>
     </>
   );
 }
@@ -56,7 +59,8 @@ export function Profile({
 function Badge({ level }: { level: Level }) {
   return (
     <em className={level}>
-      {{ high: "高", medium: "中", low: "低" }[level]}风险
+      {{ high: tr("高"), medium: tr("中"), low: tr("低") }[level]}
+      {tr("风险")}{" "}
     </em>
   );
 }
@@ -75,7 +79,7 @@ export function Budget({
         <output className="big">¥{value}</output>
         <input
           type="range"
-          aria-label="预算（元）"
+          aria-label={tr("预算（元）")}
           min={0}
           max={Math.max(20000, value)}
           step={1}
@@ -96,12 +100,18 @@ export function Budget({
         {plan && (
           <div aria-live="polite" className="counts">
             <div className="between">
-              <b>预计花费 ¥{plan.total}</b>
-              <span>剩余 ¥{value - plan.total}</span>
+              <b>
+                {tr("预计花费 ¥")}
+                {plan.total}
+              </b>
+              <span>
+                {tr("剩余 ¥")}
+                {value - plan.total}
+              </span>
             </div>
             <p className="blue">
-              覆盖 {plan.coverage[0]} 项高风险，共{" "}
-              {plan.coverage.reduce((a, b) => a + b)} 项
+              {tr("覆盖")} {plan.coverage[0]} {tr("项高风险，共")}{" "}
+              {plan.coverage.reduce((a, b) => a + b)} {tr("项")}{" "}
             </p>
           </div>
         )}
@@ -114,13 +124,14 @@ export function Budget({
           return rows.length ? (
             <div key={String(include)}>
               <h2>
-                {include ? "预算内参考项目" : "暂未纳入"} · {rows.length}
+                {include ? tr("预算内参考项目") : tr("暂未纳入")} ·{" "}
+                {rows.length}
               </h2>
               <div className="panel">
                 {rows.map((i) => (
                   <div className="row" key={i.hazard}>
                     <Badge level={i.level} />
-                    <span>{i.name}</span>
+                    <span>{tr(i.name)}</span>
                     <b>¥{i.cost}</b>
                   </div>
                 ))}
@@ -128,7 +139,7 @@ export function Budget({
             </div>
           ) : null;
         })}
-      <p className="note">单间参考价</p>
+      <p className="note">{tr("单间参考价")}</p>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { tr } from "./locale";
 import { Framing, Feedback, type Quality } from "./framing";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -20,7 +21,8 @@ type Check = {
 };
 
 async function resize(file: File) {
-  if (file.size > 25000000) throw Error("图片超过 25 MB，请选择较小的照片。");
+  if (file.size > 25000000)
+    throw Error(tr("图片超过 25 MB，请选择较小的照片。"));
   const bitmap = await createImageBitmap(file);
   const canvas = document.createElement("canvas");
   const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
@@ -73,7 +75,9 @@ export function Capture({
     pending.current = ctrl;
     if (!provider) quality({});
     setMsg("");
-    setBusy(provider ? "AI 正在识别可见隐患…" : "正在检查亮度与清晰度…");
+    setBusy(
+      provider ? tr("AI 正在识别可见隐患…") : tr("正在检查亮度与清晰度…"),
+    );
     setReady(false);
     setFallback(false);
     const timer = setTimeout(() => ctrl.abort(), provider ? 120000 : 15000);
@@ -94,7 +98,7 @@ export function Capture({
       if (pending.current !== ctrl) return;
       if (res.checks) quality(res.checks);
       if (res.status === "retake") {
-        setMsg(res.message!);
+        setMsg(tr(res.message!));
         return;
       }
       if (res.status === "review" && res.answers) {
@@ -104,7 +108,9 @@ export function Capture({
       setReady(true);
       setHost(res.provider || "");
       if (res.status === "fallback") {
-        setMsg(res.message || "AI 暂时无法识别，请对照照片自行确认。");
+        setMsg(
+          tr(res.message || "") || tr("AI 暂时无法识别，请对照照片自行确认。"),
+        );
         setFallback(true);
       }
     } catch (e) {
@@ -112,13 +118,13 @@ export function Capture({
       if (provider) {
         setReady(true);
         setFallback(true);
-        setMsg("识别失败，可以改为手动核对。");
+        setMsg(tr("识别失败，可以改为手动核对。"));
       } else {
         save("");
         setMsg(
           e instanceof Error && e.message.includes("25 MB")
             ? e.message
-            : "无法读取或检查照片，请检查服务并重新选择 JPG 或 PNG。",
+            : tr("无法读取或检查照片，请检查服务并重新选择 JPG 或 PNG。"),
         );
       }
     } finally {
@@ -145,32 +151,36 @@ export function Capture({
       {msg && <p role="alert">{msg}</p>}
       {ready && (
         <div className="panel pad">
-          <b>照片已通过质检</b>
+          <b>{tr("照片已通过质检")}</b>
           <p className="note">
-            仅检查画质。照片无法精确测量高差或判断湿地摩擦力。
+            {tr("仅检查画质。照片无法精确测量高差或判断湿地摩擦力。")}{" "}
           </p>
           <p>
             {host === "ollama-local"
-              ? "将在这台 Mac 上使用 Qwen3-VL 2B 分析照片，不发送给云端。首次运行可能需要一分钟。"
+              ? tr(
+                  "将在这台 Mac 上使用 Qwen3-VL 2B 分析照片，不发送给云端。首次运行可能需要一分钟。",
+                )
               : host
-                ? "照片已在 Mac 上完成质检。选择 AI 识别将把处理后的照片发送至 " +
+                ? tr(
+                    "照片已在 Mac 上完成质检。选择 AI 识别将把处理后的照片发送至 ",
+                  ) +
                   host +
-                  "。"
-                : "照片仅在本机检查清晰度和亮度。" +
-                  (fallback ? "" : "未启用在线 AI，请自行核对隐患。")}
+                  tr("。")
+                : tr("照片仅在本机检查清晰度和亮度。") +
+                  (fallback ? "" : tr("未启用在线 AI，请自行核对隐患。"))}
           </p>
           {host && (
             <button className="primary" onClick={() => check(photo, host)}>
               {host === "ollama-local"
-                ? "使用本地 AI 识别"
-                : "同意发送并使用 AI 识别"}
+                ? tr("使用本地 AI 识别")
+                : tr("同意发送并使用 AI 识别")}
             </button>
           )}
           <button
             className={host ? "link" : "primary"}
             onClick={() => review(initial(room), false)}
           >
-            对照照片手动核对
+            {tr("对照照片手动核对")}{" "}
           </button>
         </div>
       )}
@@ -178,12 +188,12 @@ export function Capture({
         <>
           {mode !== "demo" && (
             <div className="pair">
-              {["拍照", "从相册选择"].map((title, i) => (
+              {[tr("拍照"), tr("从相册选择")].map((title, i) => (
                 <label
                   className={!i && !ready ? "primary" : "secondary"}
                   key={title}
                 >
-                  {!i && photo ? "重新拍照" : title}
+                  {!i && photo ? tr("重新拍照") : title}
                   <input
                     type="file"
                     aria-label={title}
@@ -201,7 +211,7 @@ export function Capture({
           )}
           {mode !== "demo" && !ready && !target && (
             <button className="link" onClick={manual}>
-              不拍照，直接填写
+              {tr("不拍照，直接填写")}{" "}
             </button>
           )}
           {mode !== "live" && !target && (
@@ -211,7 +221,7 @@ export function Capture({
                 const controller = new AbortController();
                 pending.current = controller;
                 const timer = setTimeout(() => controller.abort(), 10000);
-                setBusy("正在加载模拟观察…");
+                setBusy(tr("正在加载模拟观察…"));
                 try {
                   const res = await fetch("/api/v1/sample/" + room, {
                     signal: controller.signal,
@@ -220,14 +230,16 @@ export function Capture({
                   const data = await res.json();
                   if (!controller.signal.aborted) sample(data);
                 } catch {
-                  setMsg("示例加载失败，请重试。");
+                  setMsg(tr("示例加载失败，请重试。"));
                 } finally {
                   clearTimeout(timer);
                   setBusy("");
                 }
               }}
             >
-              不用照片，体验{rooms[room][0]}示例
+              {tr("不用照片，体验")}
+              {rooms[room][0]}
+              {tr("示例")}{" "}
             </button>
           )}
         </>
@@ -262,24 +274,27 @@ export function Review({
       {photo ? null : simulated ? (
         <div className="panel pad">
           <b>
-            模拟识别到 {Object.values(answers).filter((v) => v === true).length}{" "}
-            项潜在隐患
+            {tr("模拟识别到")}{" "}
+            {Object.values(answers).filter((v) => v === true).length}{" "}
+            {tr("项潜在隐患")}{" "}
           </b>
-          <p>以下为预设示例，可修改任一观察，查看改造方案如何变化。</p>
+          <p>{tr("以下为预设示例，可修改任一观察，查看改造方案如何变化。")}</p>
         </div>
       ) : (
-        <p className="note">仅记录房间本身的情况，供本次所有长者共用。</p>
+        <p className="note">
+          {tr("仅记录房间本身的情况，供本次所有长者共用。")}
+        </p>
       )}
       <p className="note">
-        {ai ? "请按实际情况确认。" : "请逐项核对所选空间。"}
-        不清楚的可以跳过。
+        {ai ? tr("请按实际情况确认。") : tr("请逐项核对所选空间。")}
+        {tr("不清楚的可以跳过。")}{" "}
       </p>
       {(Object.keys(answers) as Hazard[]).map((k) => (
         <div className="panel pad question" key={k}>
           <b>{questions[k]}</b>
           {answers[k] === "unclear" && cues?.[cueRule[k] ?? ""] && (
             <small className="origin">
-              照片线索 · {cues[cueRule[k] ?? ""]}
+              {tr("照片线索 ·")} {tr(cues[cueRule[k] ?? ""])}
             </small>
           )}
           {origins?.[k] && <small className="origin">{origins[k]}</small>}
@@ -291,7 +306,7 @@ export function Review({
                 className={answers[k] === v ? "chosen" : ""}
                 onClick={() => set({ ...answers, [k]: v }, k)}
               >
-                {["是", "否", "不确定"][i]}
+                {[tr("是"), tr("否"), tr("不确定")][i]}
               </button>
             ))}
           </div>

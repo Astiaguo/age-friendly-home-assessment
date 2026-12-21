@@ -74,8 +74,8 @@ test("quote on narrow phone", async ({ page }, info) => {
   await expect(page.getByText("预计花费 ¥99")).toBeVisible();
   await page.getByText("报价 ±30% 试算").click();
   await expect(page.getByText(/涨价 30% · ¥0/)).toBeVisible();
-  await page.getByText(/单项报价变多少/).click();
-  await expect(page.getByText(/涨到 ¥101/)).toBeVisible();
+  await expect(page.getByText("预算仍是 100 元，只调整报价。")).toBeVisible();
+  await expect(page.getByText(/单项报价变多少/)).toHaveCount(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
@@ -169,7 +169,7 @@ test("four bathroom quotes survive step six, shortfall and return", async ({
     ["装夜灯", "150"],
     ["调整马桶高度", "300"],
     ["装扶手", "600"],
-    ["疏通地漏", "200"],
+    ["改善排水", "200"],
   ];
   const field = (title: string) =>
     page
@@ -204,18 +204,18 @@ test("four bathroom quotes survive step six, shortfall and return", async ({
 
   for (const [title, value] of quotes)
     await expect(field(title)).toHaveValue(value);
-  await field("疏通地漏").fill("250");
+  await field("改善排水").fill("250");
   await click("上一步");
   await click("下一步");
   await expect(budget).toHaveValue("1000");
   await click("填写或修改报价");
-  await expect(field("疏通地漏")).toHaveValue("250");
+  await expect(field("改善排水")).toHaveValue("250");
   await expect(page.getByText(/合计 ¥1300/)).toBeVisible();
 
   await expect(page.getByRole("slider")).toHaveAttribute("max", "20000");
   await field("调整马桶高度").fill("800");
   await field("装扶手").fill("450");
-  await field("疏通地漏").fill("100");
+  await field("改善排水").fill("100");
   await field("装夜灯").fill("50");
   const response = page.waitForResponse(
     (r) =>

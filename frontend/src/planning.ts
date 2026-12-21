@@ -1,3 +1,4 @@
+import { tr } from "./locale";
 import { plain } from "./language";
 import { labelFor, type HomeReport, type Snapshot } from "./household";
 
@@ -24,20 +25,20 @@ export type Job = {
   reference?: number;
 };
 const activities: Record<string, string> = {
-  T05: "过门槛",
-  T06: "在屋里走动",
-  T07: "开门关门",
-  T08: "坐下换鞋",
-  T10: "夜里起身走动",
-  T11: "够到开关或插座",
-  R01: "上下床",
-  R06: "从椅子上站起来",
-  W09: "坐着用洗手台",
-  K04: "看清切菜或做饭的位置",
-  Y02: "晾衣服",
-  W02: "从马桶上起身",
-  W04: "进出淋浴区",
-  W05: "站着洗澡",
+  T05: tr("过门槛"),
+  T06: tr("在屋里走动"),
+  T07: tr("开门关门"),
+  T08: tr("坐下换鞋"),
+  T10: tr("夜里起身走动"),
+  T11: tr("够到开关或插座"),
+  R01: tr("上下床"),
+  R06: tr("从椅子上站起来"),
+  W09: tr("坐着用洗手台"),
+  K04: tr("看清切菜或做饭的位置"),
+  Y02: tr("晾衣服"),
+  W02: tr("从马桶上起身"),
+  W04: tr("进出淋浴区"),
+  W05: tr("站着洗澡"),
 };
 const references: Record<string, number> = {
   T10: 200,
@@ -76,10 +77,10 @@ export function tasks(home: Snapshot, result: HomeReport, d: Draft) {
           labelFor(home, s) +
           " · " +
           (shared
-            ? "共用呼叫器"
+            ? tr("共用呼叫器")
             : r.rule === "W08"
-              ? r.title
-              : (plain[r.rule]?.[1] ?? r.title)),
+              ? tr(r.title)
+              : (plain[r.rule]?.[1] ?? tr(r.title))),
         rooms: [...new Set([...(prior?.rooms ?? []), s.id])],
         need: Math.max(prior?.need ?? 0, r.need ?? 0),
         level: Math.max(level, prior?.level ?? 0),

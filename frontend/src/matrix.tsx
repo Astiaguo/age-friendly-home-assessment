@@ -1,3 +1,4 @@
+import { tr } from "./locale";
 import { plain } from "./language";
 import { useState } from "react";
 import type { Space, Resident } from "./household";
@@ -24,13 +25,13 @@ type Check = {
 };
 export type Checks = Check[];
 const conditional: Record<string, string> = {
-  W02: "起身要借力，可装扶手",
-  W04: "进出淋浴间要借力，可装扶手",
-  W03: "湿地会滑，可做防滑处理",
-  T05: "绊脚或卡轮，可改平门槛",
-  T10: "起夜看不清，可装夜灯",
+  W02: tr("起身要借力，可装扶手"),
+  W04: tr("进出淋浴间要借力，可装扶手"),
+  W03: tr("湿地会滑，可做防滑处理"),
+  T05: tr("绊脚或卡轮，可改平门槛"),
+  T10: tr("起夜看不清，可装夜灯"),
 };
-const labels = ["", "有空再做", "优先", "紧急"];
+const labels = ["", tr("有空再做"), tr("优先"), tr("紧急")];
 export function Matrix({
   space,
   resident,
@@ -53,7 +54,7 @@ export function Matrix({
   function origin(r: Check) {
     return (
       (r.field && space.origins?.[r.field]) ??
-      (space.source === "sample" ? "示例" : "住宅核对")
+      (space.source === "sample" ? tr("示例") : tr("住宅核对"))
     );
   }
   const hasFact = (r: Check) => Object.keys(r.observed).length > 0;
@@ -106,41 +107,43 @@ export function Matrix({
           <div className="eyeline">
             {labels[Number(r.status)]} ·{" "}
             {r.rule === "W02"
-              ? "马桶旁"
+              ? tr("马桶旁")
               : r.rule === "W04"
-                ? "淋浴间"
-                : r.title}
+                ? tr("淋浴间")
+                : tr(r.title)}
           </div>
           <h2>{plain[r.rule]?.[1] ?? r.action}</h2>
-          {hasFact(r) && <small className="reported">{r.fact}</small>}
+          {hasFact(r) && <small className="reported">{tr(r.fact)}</small>}
         </article>
       ))}
       {observations.map((r) => {
         const resolved = r.status === "NA" || r.status === 0;
         return (
           <div className="panel observation" key={r.id} data-rule={r.rule}>
-            <b className="reported">{r.fact}</b>
+            <b className="reported">{tr(r.fact)}</b>
             {resolved ? (
               <small>
-                {r.status === "NA" ? "这位长者不涉及此项" : "日常使用没困难"}
+                {r.status === "NA"
+                  ? tr("这位长者不涉及此项")
+                  : tr("日常使用没困难")}
               </small>
             ) : (
               <>
                 <p>
                   {r.rule === "T10" &&
                   space.answers.poor_night_lighting === false
-                    ? "夜间照明充足"
+                    ? tr("夜间照明充足")
                     : (conditional[r.rule] ?? plain[r.rule]?.[0])}
                 </p>
                 <select
-                  aria-label={"使用情况 · " + r.title}
+                  aria-label={tr("使用情况 · ") + tr(r.title)}
                   value={changes[r.id] ?? ""}
                   onChange={(e) => answer(r, e.target.value)}
                 >
-                  <option value="">补充使用情况</option>
+                  <option value="">{tr("补充使用情况")}</option>
                   {r.options.map((o) => (
                     <option key={o} value={o}>
-                      {o}
+                      {tr(o)}
                     </option>
                   ))}
                 </select>
@@ -151,25 +154,30 @@ export function Matrix({
       })}
       {!actions.length && !observations.length && (
         <div className="panel lead">
-          <h2>暂时没有改造建议</h2>
+          <h2>{tr("暂时没有改造建议")}</h2>
         </div>
       )}
       {prompts.length > 0 && (
         <div className="prereq">
-          <h2>再问一句</h2>
+          <h2>{tr("再问一句")}</h2>
           {prompts.map((r) => (
             <div key={r.id} className="matrix-row">
-              {cue(r) && <small>照片里可能有{cue(r)}</small>}
-              <b>{plain[r.rule]?.[0] ?? r.title}</b>
+              {cue(r) && (
+                <small>
+                  {tr("照片里可能有")}
+                  {tr(cue(r)!)}
+                </small>
+              )}
+              <b>{plain[r.rule]?.[0] ?? tr(r.title)}</b>
               <select
-                aria-label={"快速回答 · " + r.title}
+                aria-label={tr("快速回答 · ") + tr(r.title)}
                 value=""
                 onChange={(e) => answer(r, e.target.value)}
               >
-                <option value="">请选择</option>
+                <option value="">{tr("请选择")}</option>
                 {r.options.map((o) => (
                   <option key={o} value={o}>
-                    {o}
+                    {tr(o)}
                   </option>
                 ))}
               </select>
@@ -178,22 +186,22 @@ export function Matrix({
         </div>
       )}
       <button className="primary" onClick={() => setOpen(!open)}>
-        {open ? "收起使用情况" : "补充长者使用情况"}
+        {open ? tr("收起使用情况") : tr("补充长者使用情况")}
       </button>
       {open && (
         <div className="matrix-form">
-          <p className="note">按平时的情况选，不用现场试。</p>
+          <p className="note">{tr("按平时的情况选，不用现场试。")}</p>
           {groups.map((g) => (
             <details className="panel" key={g}>
               <summary>
                 {
                   {
-                    T: "出入与通行",
-                    R: "卧室与起居",
-                    W: "如厕与洗浴",
-                    S: "楼梯与登高",
-                    K: "厨房",
-                    Y: "阳台",
+                    T: tr("出入与通行"),
+                    R: tr("卧室与起居"),
+                    W: tr("如厕与洗浴"),
+                    S: tr("楼梯与登高"),
+                    K: tr("厨房"),
+                    Y: tr("阳台"),
                   }[g]
                 }
               </summary>
@@ -201,16 +209,20 @@ export function Matrix({
                 .filter((r) => r.rule[0] === g)
                 .map((r) => (
                   <div key={r.id} className="matrix-row">
-                    <b>{r.title}</b>
-                    {r.visual && <small>照片线索 · {r.visual}</small>}
+                    <b>{tr(r.title)}</b>
+                    {r.visual && (
+                      <small>
+                        {tr("照片线索 ·")} {tr(r.visual)}
+                      </small>
+                    )}
                     <small>{plain[r.rule]?.[0]}</small>
                     {r.fact && (
                       <small>
-                        {origin(r)} · {r.fact}
+                        {origin(r)} · {tr(r.fact)}
                       </small>
                     )}
                     <select
-                      aria-label={r.title}
+                      aria-label={tr(r.title)}
                       value={changes[r.id] ?? ""}
                       onChange={(e) => {
                         const next = { ...changes };
@@ -220,12 +232,14 @@ export function Matrix({
                         mark(events.filter((id) => id !== r.id));
                       }}
                     >
-                      <option value="">沿用住宅观察</option>
+                      <option value="">{tr("沿用住宅观察")}</option>
                       {r.options.map((o) => (
-                        <option key={o}>{o}</option>
+                        <option key={o} value={o}>
+                          {tr(o)}
+                        </option>
                       ))}
                     </select>
-                    {changes[r.id] && <p>{changes[r.id]}</p>}
+                    {changes[r.id] && <p>{tr(changes[r.id])}</p>}
                     {r.options.slice(0, -3).includes(changes[r.id]) && (
                       <label>
                         <input
@@ -239,7 +253,9 @@ export function Matrix({
                             )
                           }
                         />
-                        曾因此跌倒或差点跌倒，问题还在，下次也没有安全的替代办法
+                        {tr(
+                          "曾因此跌倒或差点跌倒，问题还在，下次也没有安全的替代办法",
+                        )}{" "}
                       </label>
                     )}
                   </div>
@@ -258,12 +274,12 @@ export function Matrix({
               window.scrollTo(0, 0);
             }}
           >
-            保存使用情况并重新评估
+            {tr("保存使用情况并重新评估")}{" "}
           </button>
         </div>
       )}
       <button className="link" onClick={edit}>
-        修改我的回答
+        {tr("修改我的回答")}{" "}
       </button>
     </div>
   );

@@ -1,3 +1,4 @@
+import { tr } from "./locale";
 import { rooms, type Room } from "./api";
 // Shared perspective and floor, with a different composition for each room.
 export function Guide({ room }: { room: Room }) {
@@ -5,7 +6,7 @@ export function Guide({ room }: { room: Room }) {
     <svg
       className="guide"
       role="img"
-      aria-label={rooms[room][1] + "构图示意"}
+      aria-label={rooms[room][1] + tr("构图示意")}
       viewBox="0 0 360 270"
     >
       <defs>

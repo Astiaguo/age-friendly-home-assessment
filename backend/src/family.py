@@ -117,6 +117,36 @@ def detect(s):
         return "slippery", not m[1].startswith("不")
 
 
+# Only complete phrases qualify. Keep uncertainty and unrecognized modifiers out.
+ENGLISH_FEATURES = {
+    "no_toilet_grab_bar": r"(?:toilet grab bar|grab bar (?:by|next to|beside) (?:the )?toilet)",
+    "no_shower_grab_bar": r"(?:shower grab bar|grab bar in (?:the )?shower)",
+    "no_shower_anti_slip_mat": r"(?:non[- ]slip )?shower mat",
+    "door_threshold": r"(?:raised )?threshold|step at the entrance",
+    "floor_clutter": r"clutter(?: (?:on the floor|in the way))?|blocked path",
+    "anti_slip_tile": r"(?:anti|non)[- ]slip tiles",
+    "standing_water": r"standing water",
+    "missing_night_light": r"night ?light",
+    "poor_night_lighting": r"poor night lighting|dark at night",
+    "slippery": r"slippery(?: floor| when wet)?",
+}
+
+
+def english_note(part):
+    text = " ".join(part.casefold().split())
+    if text in ("not slippery", "the floor is not slippery"):
+        return "slippery", False
+    if text in ("the floor is slippery", "the floor is slippery when wet"):
+        return "slippery", True
+    for field, pattern in ENGLISH_FEATURES.items():
+        match = re.fullmatch(
+            rf"(?:there (?:is|are) )?(no |a |an )?(?:{pattern})", text
+        )
+        if match:
+            missing = match[1] == "no "
+            return field, missing if field.startswith(("no_", "missing_")) else not missing
+
+
 def extract_note(note: Note):
     allowed = set(hazards(note.room)) | {
         "standing_water",
@@ -127,7 +157,7 @@ def extract_note(note: Note):
         allowed.add("anti_slip_tile")
     found = []
     skipped = 0
-    for sentence in re.split(r"[。；;！!\n]", note.text):
+    for sentence in re.split(r"[.。；;！!\n]", note.text):
         if not sentence.strip():
             continue
         if "?" in sentence or "？" in sentence:
@@ -153,7 +183,7 @@ def extract_note(note: Note):
                     continue
                 s = s[prefix.end() :]
             result = (
-                detect(s) if not UNCERTAIN.search(s.replace("看不清路", "")) else None
+                (english_note(part) or detect(s)) if not UNCERTAIN.search(s.replace("看不清路", "")) else None
             )
             if not result or result[0] not in allowed:
                 skipped += 1
