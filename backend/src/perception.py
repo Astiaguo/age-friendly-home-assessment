@@ -10,8 +10,7 @@ from .schemas import ROOT, Observations
 load_dotenv(ROOT / ".env")
 
 
-def vision(image, room, feedback):
-    url, model, key = (os.environ[k] for k in ("VLM_URL", "VLM_MODEL", "VLM_API_KEY"))
+def vision(image, room, feedback, focus=None):
     prompt = (
         f"Room: {room}. Return JSON only. Report visible facts, never severity. "
         "True means hazard present. Use unclear for unseen areas, uncertain absence "
@@ -20,6 +19,17 @@ def vision(image, room, feedback):
         + json.dumps(Observations.model_json_schema())
         + feedback
     )
+    if focus:
+        prompt += (
+            f" Return exactly one fact for {focus}. Locate the relevant area first. "
+            "Use unclear if that area is cropped or obscured. A mat outside the "
+            "shower does not count inside. Door handles are not safety rails."
+        )
+    return complete(image, prompt)
+
+
+def complete(image, prompt):
+    url, model, key = (os.environ[k] for k in ("VLM_URL", "VLM_MODEL", "VLM_API_KEY"))
     content = [
         {"type": "text", "text": prompt},
         {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + image}},

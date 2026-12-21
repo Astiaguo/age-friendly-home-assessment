@@ -15,3 +15,17 @@ dist/
 *.tsbuildinfo
 test-results/
 playwright-report/
+
+.model-cache/
+
+# Local decision snapshots contain household information
+decision-*.json
+
+# Private application notes, outside the public engineering documentation
+/docs/Phase_6.2_工程能力与证据核查.md
+
+# Local evaluation records and non-public exports
+*.jsonl
+reference-v*.json
+scored-v*.json
+*.zip

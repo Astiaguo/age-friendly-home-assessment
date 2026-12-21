@@ -7,3 +7,4 @@ httpx
 Pillow
 python-dotenv
 httpx2
+qrcode>=8,<9

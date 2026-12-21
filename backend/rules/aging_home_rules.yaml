@@ -9,7 +9,7 @@
   is_mandatory_p0: true
   suggestion: 核实地面防滑情况，必要时采用固定牢靠的防滑垫
   source: 城市居家适老化改造指导手册（2023）第5章 卫生间防滑
-  version: v1.0
+  version: v1.1
   updated: '2026-12-19'
 - &step
   <<: *mat
@@ -23,7 +23,7 @@
   id: R-03
   hazard: no_toilet_grab_bar
   hazard_zh: 马桶旁无扶手
-  conditions_any: [wheelchair, fall_risk]
+  conditions_any: [wheelchair, fall_risk, cane, walker]
   is_mandatory_p0: false
   suggestion: 请专业人员评估并安装马桶旁抓杆
   source: 城市居家适老化改造指导手册（2023）卫生间改造表第11项 安装抓杆
@@ -40,7 +40,7 @@
   id: R-07
   hazard: poor_night_lighting
   hazard_zh: 夜间照明不足
-  conditions_any: [low_vision]
+  conditions_any: [low_vision, night_waking]
   suggestion: 在起夜路线设置感应夜灯
   source: 城市居家适老化改造指导手册（2023）图1 第9项
 - {<<: *light, id: R-08, conditions_any: [], level: medium}

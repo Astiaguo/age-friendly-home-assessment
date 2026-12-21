@@ -13,7 +13,15 @@ Hazard = Literal[
     "floor_clutter",
 ]
 Level = Literal["high", "medium", "low"]
-Condition = Literal["wheelchair", "fall_risk", "low_vision"]
+Condition = Literal[
+    "independent",
+    "cane",
+    "wheelchair",
+    "walker",
+    "fall_risk",
+    "low_vision",
+    "night_waking",
+]
 Money = Annotated[int, Field(ge=0)]  # whole CNY input, integer cents internally
 
 
