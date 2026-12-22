@@ -374,6 +374,9 @@ test("guided supplement preserves first photo and resolves family conflict", asy
     await route.fulfill({
       json: {
         status: "review",
+        labels: { T02: "地垫", path_objects: "地面杂物" },
+        visual: ["T02"],
+        points: [{ code: "T02", x: 500, y: 700 }],
         answers: {
           door_threshold: count === 2 ? true : false,
           no_toilet_grab_bar: count === 2 ? "unclear" : true,
@@ -414,9 +417,14 @@ test("guided supplement preserves first photo and resolves family conflict", asy
     await click("使用本地 AI 识别");
   };
   await photo();
+  await expect(page.locator(".pin-row")).toHaveCount(1);
+  await click("删除标注");
+  await page.getByLabel("补充标注").selectOption("path_objects");
+  await page.locator(".pin-image img").click({ position: { x: 40, y: 40 } });
+  await expect(page.locator(".pin-row")).toContainText("已编辑");
   await click("补拍马桶两侧");
   await photo();
-  await expect(page.getByText("照片 2", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "照片 2" })).toBeVisible();
   await page
     .getByLabel("家属补充")
     .fill("马桶旁有扶手，地砖是防滑砖，洗完澡偶尔有积水");
@@ -432,7 +440,9 @@ test("guided supplement preserves first photo and resolves family conflict", asy
   const sent = page.waitForRequest((r) => r.url().endsWith(path));
   await click("分析并生成报告");
   const body = (await sent).postDataJSON();
+  expect(JSON.stringify(body)).not.toContain("data:image");
   expect(body.home.spaces[0].answers).toMatchObject({
+    floor_clutter: true,
     door_threshold: true,
     no_toilet_grab_bar: false,
   });

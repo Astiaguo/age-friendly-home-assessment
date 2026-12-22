@@ -177,6 +177,9 @@ class Snapshot(Model):
 
 
 class Resident(Model):
+    difficulties: set[
+        Literal["rise", "turn", "clearance", "reach", "fatigue", "contrast"]
+    ] = Field(default_factory=set)
     activities: dict[EntityId, dict[str, str]] | None = None
     incidents: dict[EntityId, list[str]] = Field(default_factory=dict)
     id: EntityId

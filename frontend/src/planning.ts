@@ -2,19 +2,54 @@ import { tr } from "./locale";
 import { plain } from "./language";
 import { labelFor, type HomeReport, type Snapshot } from "./household";
 
+export type Currency = "USD" | "CNY";
+type Amounts = {
+  limit?: string;
+  prices?: Record<string, string>;
+  ready?: Record<string, boolean>;
+};
 export type Draft = {
+  currency?: Currency;
+  books?: Partial<Record<Currency, Amounts>>;
+  examples?: Partial<Record<Currency, Record<string, string>>>;
+
   answer?: { key: string; pick: string | null };
   limit?: string;
   shared?: Record<string, boolean>;
   prices?: Record<string, string>;
+  locked?: Record<string, boolean>;
   first?: Record<string, boolean>;
   ready?: Record<string, boolean>;
 };
+export function switchCurrency(d: Draft, currency: Currency): Draft {
+  const from = d.currency ?? "CNY";
+  if (from === currency) return d;
+  const books = {
+    ...d.books,
+    [from]: { limit: d.limit, prices: d.prices, ready: d.ready },
+  };
+  const saved = books[currency];
+  return {
+    ...d,
+    currency,
+    books,
+    limit:
+      saved?.limit ??
+      (d.examples ? (currency === "USD" ? "160" : "800") : undefined),
+    prices: saved?.prices,
+    ready: saved?.ready,
+    answer: undefined,
+  };
+}
+export function samplePrice(d: Draft, id: string) {
+  return d.examples?.[d.currency ?? "CNY"]?.[id];
+}
 export type Job = {
   activity?: string;
   members?: string[];
   id: string;
   name: string;
+  locked?: boolean;
   first?: boolean;
   tie?: string;
   rooms?: string[];
@@ -64,13 +99,15 @@ export function tasks(home: Snapshot, result: HomeReport, d: Draft) {
       const shared =
         r.rule === "W08" && d.shared?.[s.id] && canShare(result, s.id);
       const id = shared ? s.id + "-W08-shared" : member;
-      const reference = references[r.rule];
-      const input = d.prices?.[id];
+      const reference =
+        d.currency === "USD" || d.examples ? undefined : references[r.rule];
+      const input = d.prices?.[id] ?? samplePrice(d, id);
       const prior = jobs.get(id);
       jobs.set(id, {
         id,
         members: [...(prior?.members ?? []), member],
         activity: activities[r.rule],
+        locked: !!d.locked?.[id],
         first: d.first?.[id] ?? false,
         tie: r.id + "-" + s.room,
         name:
@@ -86,7 +123,10 @@ export function tasks(home: Snapshot, result: HomeReport, d: Draft) {
         level: Math.max(level, prior?.level ?? 0),
         reference,
         price: input ? Number(input) : reference,
-        ready: d.ready?.[id] ?? (!!input || r.rule === "T10"),
+        ready: d.locked?.[id]
+          ? true
+          : (d.ready?.[id] ??
+            (!!input || (reference !== undefined && r.rule === "T10"))),
       });
     }
   return [...jobs.values()].sort(
@@ -97,6 +137,8 @@ export function order(a: Job, b: Job) {
   const left = a.tie ?? a.id,
     right = b.tie ?? b.id;
   return (
+    Number(b.level === 3) - Number(a.level === 3) ||
+    Number(!!b.locked) - Number(!!a.locked) ||
     b.level - a.level ||
     Number(!!b.first) - Number(!!a.first) ||
     (b.need ?? 0) - (a.need ?? 0) ||
@@ -124,17 +166,33 @@ function solver(jobs: Job[], limit?: number) {
     (sum, j) => sum + (j.level === 3 ? j.price! : 0),
     0,
   );
+  const mandatory =
+    urgent +
+    eligible.reduce(
+      (sum, j) => sum + (j.locked && j.level !== 3 ? j.price! : 0),
+      0,
+    );
+  const pendingLocks = jobs
+    .filter(
+      (j) => j.locked && j.level !== 3 && (!j.ready || j.price === undefined),
+    )
+    .map((j) => j.id)
+    .sort();
   function scenario(percent: number, cap = limit ?? Infinity) {
     const gapCents = Math.max(0, urgent * percent - cap * 100);
-    const hold =
+    const requiredGap = Math.max(0, mandatory * percent - cap * 100);
+    const urgentHold =
       Number.isFinite(cap) && (gapCents > 0 || pendingUrgent.length > 0);
+    const hold =
+      urgentHold ||
+      (Number.isFinite(cap) && (requiredGap > 0 || pendingLocks.length > 0));
     const protectedIds = new Set<string>();
     let cents = 0;
     let nextCap = Infinity;
     const ids = new Set<string>();
     for (const j of eligible) {
       const cost = j.price! * percent;
-      if (hold && j.level < 3 && cost) {
+      if (hold && j.level < 3 && (urgentHold || !j.locked) && cost) {
         protectedIds.add(j.id);
         continue;
       }
@@ -155,6 +213,8 @@ function solver(jobs: Job[], limit?: number) {
       protectedIds,
       pendingUrgent,
       reserved: hold ? (cap * 100 - cents) / 100 : 0,
+      pendingLocks,
+      requiredGap: requiredGap / 100,
       urgentGap: gapCents / 100,
     };
   }
@@ -252,7 +312,7 @@ export function dilemma(
   if (!limit) return { jobs };
   const base = solver(jobs, limit)(100);
   // A preference cannot resolve an unfunded urgent need.
-  if (jobs.some((j) => j.level >= 3 && !base.ids.has(j.id))) return { jobs };
+  if (base.hold) return { jobs };
   const marked = new Set(
     jobs
       .filter((j) => j.first && j.ready && j.price !== undefined)
@@ -261,6 +321,7 @@ export function dilemma(
   const candidates = jobs
     .filter(
       (j) =>
+        !j.locked &&
         j.activity &&
         j.level < 3 &&
         j.ready &&
@@ -301,6 +362,8 @@ export function dilemma(
   if (!options.length) return { jobs };
   const key = JSON.stringify([
     revision,
+    limit,
+    jobs.map((j) => [j.id, j.price, j.ready, j.locked, j.need, j.level]).sort(),
     options.map((j) => [j.id, j.level, j.need]).sort(),
   ]);
   const pick = answer?.key === key ? answer.pick : undefined;

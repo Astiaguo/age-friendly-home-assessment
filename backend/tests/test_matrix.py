@@ -174,3 +174,24 @@ def test_parallel_evidence_is_preserved_without_duplicate_grades():
         assert rows["W03"]["status"] == rows["T10"]["status"] == 2
         assert rows["W02"]["observed"] == {"no_toilet_grab_bar": "马桶旁没有扶手"}
         assert rows["W02"]["status"] in ("Q", "U", "NA")
+
+
+def test_device_and_combined_tasks_only_prioritize_existing_problems():
+    def row(mode, key, room, needs=(), confirmed=True):
+        p = Resident(id="p", revision=1, conditions=[mode], difficulties=set(needs))
+        s = Space(id="s", room=room, source="manual", answers={})
+        choices = {key: next(iter(RULES[key].options))} if confirmed else {}
+        return next(r for r in evaluate(s, p, choices) if r["id"] == key)
+
+    assert [
+        row(m, "K01", "kitchen")["need"]
+        for m in ("independent", "cane", "walker", "wheelchair")
+    ] == [0, 0, 0, 1]
+    assert (
+        row("walker", "R06", "bedroom")["need"] > row("cane", "R06", "bedroom")["need"]
+    )
+    for key, room in [("T10", "bedroom"), ("W02", "bathroom")]:
+        needs = ("rise", "contrast")
+        active = row("independent", key, room, needs)
+        assert active["need"] == 2 and active["direct"]
+        assert row("independent", key, room, needs, False)["need"] == 0

@@ -54,7 +54,12 @@ def inspect(photo: Photo):
         return {"status": "retake", "message": error, "checks": checks}
     host = provider()
     if photo.consent_host is None:
-        return {"status": "ready", "provider": host, "checks": checks}
+        return {
+            "status": "ready",
+            "provider": host,
+            "checks": checks,
+            "labels": {k: v for k, (_, v) in visual.catalog(photo.room).items()},
+        }
     if not host or host != photo.consent_host:
         raise HTTPException(403, "Vision provider unavailable")
     keys = [photo.focus] if photo.focus else hazards(photo.room)

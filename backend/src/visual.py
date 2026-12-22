@@ -19,6 +19,11 @@ EXTRA = {
         "wash_mat": ("W03", "洗浴区内地垫（不含外面的垫子）"),
         "wash_seat": ("W05", "洗浴区内座椅或凳子"),
     },
+    "kitchen": {
+        "hob": ("K02", "灶具"),
+        "wall_storage": ("K01", "吊柜或高层置物架"),
+        "pendant": ("K04", "吊灯"),
+    },
     "bedroom": {"sleep_surface": ("R01", "睡眠位置，如床垫、榻榻米或床铺")},
 }
 PROMPT = (
@@ -51,6 +56,69 @@ def signals(room, codes):
     return {k: "、".join(v) for k, v in grouped.items()}
 
 
+def locations(raw, seen):
+    """Accept normalized centers only for positive observations."""
+    result = []
+    if not isinstance(raw, list):
+        return result
+    for item in raw[:16]:
+        if not isinstance(item, dict) or item.get("code") not in seen:
+            continue
+        if not all(
+            type(item.get(k)) is int and 0 <= item[k] <= 1000 for k in ("x", "y")
+        ):
+            continue
+        point = {k: item[k] for k in ("code", "x", "y")}
+        if point not in result:
+            result.append(point)
+    return [
+        p
+        for p in result
+        if not any(
+            q != p and abs(p["x"] - q["x"]) < 55 and abs(p["y"] - q["y"]) < 55
+            for q in result
+        )
+    ]
+
+
+OBJECTS = {
+    "hob": "cooktop",
+    "wall_storage": "upper cabinet",
+    "pendant": "pendant light",
+    "T02": "rug",
+    "T11": "low outlet",
+    "T03": "puddle",
+    "T06": "furniture",
+    "R01": "bedside cabinet",
+    "R02": "bedside lamp",
+    "R06": "chair",
+    "R07": "wardrobe",
+    "R08": "desk",
+    "W04": "glass door handle",
+    "W05": "shower head",
+    "W06": "toiletries",
+    "W07": "shower threshold",
+    "W09": "sink cabinet",
+    "K01": "cookware",
+    "K02": "stove",
+    "K03": "grease",
+    "K04": "cutting board",
+    "S01": "steps",
+    "S03": "handrail",
+    "T08": "shoes",
+    "Y02": "clothes rail",
+    "S04": "stool",
+    "toilet": "toilet",
+    "toilet_grip": "toilet grab bar",
+    "wash_grip": "shower grab bar",
+    "wash_mat": "shower mat",
+    "wash_seat": "shower seat",
+    "sleep_surface": "bed",
+    "raised_edge": "door threshold",
+    "path_objects": "objects on the floor",
+}
+
+
 def observe(image, room, keys, local, focus=None):
     scope = {
         "door_threshold": "T05",
@@ -64,13 +132,26 @@ def observe(image, room, keys, local, focus=None):
         for k, (rule, v) in catalog(room).items()
         if not focus or rule == scope[focus]
     }
-    prompt = PROMPT.format(room)
+    prompt = PROMPT.format(room) + (
+        "在同一JSON对象中追加points数组，每项是含code（字段名）、x与y（整数）的对象。"
+        "只定位回答yes的实际可见物件中心。左上角为0,0，右下角1000,1000，x向右，y向下。"
+        "同类多件分别定位，不确定位置就省略。"
+    )
     if local and not local_vision.LOCK.acquire(blocking=False):
         return {"status": "fallback", "message": "正在处理另一张照片，请稍后再试。"}
     try:
         if local:
             with httpx.Client(trust_env=False, timeout=110) as client:
-                data = local_vision.request(client, image, prompt, fields)
+                data = local_vision.request(client, image, PROMPT.format(room), fields)
+                objects = {
+                    OBJECTS[k]: k
+                    for k in fields
+                    if data.get(k) == "yes" and k in OBJECTS
+                }
+                try:
+                    data["points"] = local_vision.locate(client, image, objects)
+                except (ValueError, KeyError, TypeError, httpx.HTTPError):
+                    data["points"] = []
         else:
             for attempt in range(2):
                 try:
@@ -81,8 +162,12 @@ def observe(image, room, keys, local, focus=None):
                     )
                     if (
                         not isinstance(data, dict)
-                        or set(data) != set(fields)
-                        or any(v not in ("yes", "no", "unknown") for v in data.values())
+                        or set(data) - {"points"} != set(fields)
+                        or any(
+                            v not in ("yes", "no", "unknown")
+                            for k, v in data.items()
+                            if k != "points"
+                        )
                     ):
                         raise ValueError("Invalid observation")
                     break
@@ -109,5 +194,7 @@ def observe(image, room, keys, local, focus=None):
         "status": "review",
         "answers": answers,
         "visual": seen,
+        "points": locations(data.get("points"), seen),
+        "labels": {k: v for k, (_, v) in catalog(room).items()},
         "cues": signals(room, seen),
     }

@@ -1,3 +1,4 @@
+import { Difficulties, matches, type Difficulty } from "../src/Difficulties";
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { english, tr, setLanguage } from "../src/locale";
@@ -33,6 +34,16 @@ const next = [
   tr("返回报告"),
 ];
 function App() {
+  const [needs, setNeeds] = useState<Difficulty[]>([]);
+  const difficultyPanel = (
+    <Difficulties
+      value={needs}
+      change={(v) => {
+        setNeeds(v);
+        update();
+      }}
+    />
+  );
   const [pin, point] = useState(0);
   const [step, go] = useState(0),
     [ids, select] = useState(rooms.map((r) => r.id)),
@@ -40,10 +51,38 @@ function App() {
   const [conditions, profile] = useState<Condition[]>(["cane"]),
     [answers, edit] = useState(defaults),
     [revision, bump] = useState(1);
-  const [draft, set] = useState<Draft>({ limit: "800", prices });
+  const [draft, set] = useState<Draft>({
+    currency: english ? "USD" : "CNY",
+    limit: english ? "160" : "800",
+    examples: {
+      CNY: prices,
+      USD: {
+        "bathroom-W02": "120",
+        "bathroom-W03": "25",
+        "bathroom-W04": "120",
+        "bathroom-W05": "95",
+        "bathroom-W07": "40",
+        "bedroom-T01": "35",
+        "bedroom-T10": "40",
+        "bedroom-R01": "65",
+        "bedroom-R02": "20",
+        "living-T01": "25",
+        "living-T02": "0",
+        "living-R06": "85",
+        "hallway-T01": "5",
+        "hallway-T02": "0",
+        "hallway-T10": "40",
+        "hallway-T05": "55",
+        "hallway-T06": "95",
+        "kitchen-K01": "0",
+        "kitchen-K02": "50",
+        "kitchen-K04": "30",
+      },
+    },
+  });
   const active = rooms.filter((r) => ids.includes(r.id)),
     photo = active[tab] ?? active[0];
-  const { home, result } = assess(active, conditions, answers, revision);
+  const { home, result } = assess(active, conditions, answers, revision, needs);
   const jobs = tasks(home, result, draft).sort(order);
   function move(n: number) {
     go(n);
@@ -81,6 +120,7 @@ function App() {
           }
         }}
       />
+      {difficultyPanel}
       <small>
         {L(
           "Room details and quotes stay the same when you switch residents.",
@@ -92,6 +132,7 @@ function App() {
   function exportPlan() {
     const data = {
       format: "sample-home-v1",
+      difficulties: needs,
       conditions,
       photoReview: Object.fromEntries(active.map((r) => [r.id, photos[r.id]])),
       rooms: ids,
@@ -205,6 +246,7 @@ function App() {
                 }}
               />
             )}
+            {step === 1 && difficultyPanel}
             {step === 2 && (
               <>
                 <p>{L("Select one or more rooms.", "选择一间或多间。")}</p>
@@ -362,6 +404,9 @@ function App() {
                                 : ""}
                           </small>
                           <b>{j.name.slice(photo.name.length + 3)}</b>
+                          {matches(needs, k).map((t) => (
+                            <p key={t}>{t}</p>
+                          ))}
                           {spot && <p>{spot.title}</p>}
                           <details>
                             <summary>{L("Why?", "查看依据")}</summary>
@@ -401,7 +446,7 @@ function App() {
                 <p>
                   {L(
                     "You can edit the sample prices below.",
-                    "示例报价，单位为元。可在下方修改。",
+                    "以下是示例价，可按实际报价修改。",
                   )}
                 </p>
                 {compare}

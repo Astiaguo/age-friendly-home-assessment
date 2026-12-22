@@ -2,7 +2,13 @@ import { tr, itemUnit, english } from "./locale";
 import { useState } from "react";
 import { labelFor } from "./household";
 import { useAllocation } from "./useAllocation";
-import { canShare, order, type Draft } from "./planning";
+import {
+  switchCurrency,
+  samplePrice,
+  canShare,
+  order,
+  type Draft,
+} from "./planning";
 import { decideBudget, downloadDecision } from "./decision";
 import type { HomeReport, Snapshot, Person } from "./household";
 export function Whole({
@@ -20,6 +26,13 @@ export function Whole({
   d: Draft;
   set: (d: Draft) => void;
 }) {
+  const unit = d.currency ?? "CNY",
+    sign = unit === "USD" ? "$" : "¥";
+  const money = (text: string) =>
+    tr(text)
+      .replace("¥", sign)
+      .replace("CNY", unit)
+      .replace("（元）", unit === "USD" ? "（美元）" : "（元）");
   const [room, filterRoom] = useState("");
   const {
     raw,
@@ -49,7 +62,9 @@ export function Whole({
   const cases = local.cases;
   const current = cases[1];
 
-  const urgent = jobs.filter((j) => j.level === 3 && !current.ids.has(j.id));
+  const urgent = jobs.filter(
+    (j) => (j.level === 3 || j.locked) && !current.ids.has(j.id),
+  );
   const shown = jobs.filter((j) => !room || j.rooms?.includes(room));
   const count = jobs.filter((j) => j.price === undefined).length;
   const chosen = shown.filter((j) => current.ids.has(j.id)).sort(order);
@@ -57,6 +72,46 @@ export function Whole({
     (j) => j.ready && j.price !== undefined && !current.ids.has(j.id),
   );
   const pending = shown.filter((j) => !j.ready || j.price === undefined);
+  function toggleShared(
+    locks: Draft["locked"] = {},
+    room: string,
+    shared: boolean,
+  ) {
+    const a = room + "-W08",
+      b = a + "b",
+      both = a + "-shared";
+    const keep = !!(locks[a] || locks[b] || locks[both]);
+    return {
+      ...locks,
+      [a]: !shared && keep,
+      [b]: !shared && keep,
+      [both]: shared && keep,
+    };
+  }
+  function priority(j: (typeof jobs)[number]) {
+    if (j.level === 3)
+      return (
+        <small>
+          {english ? "Automatically protected" : "紧急项目自动保障"}
+        </small>
+      );
+    return (
+      <button
+        type="button"
+        className="prefer"
+        aria-pressed={!!j.locked}
+        onClick={() =>
+          set({
+            ...d,
+            answer: undefined,
+            locked: { ...d.locked, [j.id]: !j.locked },
+          })
+        }
+      >
+        {english ? "Protect funding" : "优先保障"}
+      </button>
+    );
+  }
   function line(j: (typeof jobs)[number]) {
     return (
       <div className="allocation-line" key={j.id}>
@@ -73,11 +128,16 @@ export function Whole({
                   : ""}
           </small>
         </span>
-        <b>
-          {j.price === undefined
-            ? tr("未报价")
-            : (d.prices?.[j.id] ? "" : tr("参考 ")) + "¥" + j.price}
-        </b>
+        <div className="job-price">
+          <b>
+            {j.price === undefined
+              ? tr("未报价")
+              : (d.prices?.[j.id] || d.examples ? "" : tr("参考 ")) +
+                sign +
+                j.price}
+          </b>
+          {priority(j)}
+        </div>
       </div>
     );
   }
@@ -105,7 +165,28 @@ export function Whole({
   return (
     <div className="assessment whole">
       <section className="panel pad">
-        {amount(tr("全屋预算（元）"), limit, tr("不限"), (v) =>
+        <label className="currency">
+          {english ? "Currency" : "币种"}
+          <select
+            value={unit}
+            onChange={(e) =>
+              set(switchCurrency(d, e.target.value === "USD" ? "USD" : "CNY"))
+            }
+          >
+            <option value="USD">
+              {english ? "USD · US dollar" : "USD · 美元"}
+            </option>
+            <option value="CNY">
+              {english ? "CNY · Chinese yuan" : "CNY · 人民币"}
+            </option>
+          </select>
+        </label>
+        <small>
+          {english
+            ? "Each currency has its own budget and quotes."
+            : "两种币种分别记录预算和报价，不自动换算。"}
+        </small>
+        {amount(money("全屋预算（元）"), limit, tr("不限"), (v) =>
           set({ ...d, limit: v }),
         )}
         {limit !== "" && (
@@ -113,10 +194,13 @@ export function Whole({
             type="range"
             aria-label={tr("调整全屋预算")}
             min={0}
-            max={Math.max(
-              20000,
-              Math.ceil((listed * 1.3) / 500) * 500,
-              Number(limit),
+            max={Math.min(
+              99_999_999,
+              Math.max(
+                20000,
+                Math.ceil((listed * 1.3) / 500) * 500,
+                Number(limit),
+              ),
             )}
             step={1}
             value={limit}
@@ -124,7 +208,7 @@ export function Whole({
           />
         )}
         <h2 aria-live="polite">
-          {tr("全屋预计花费 ¥")}
+          {money("全屋预计花费 ¥")}
           {cases[1].total}
         </h2>
         {urgent.length > 0 && (
@@ -132,28 +216,34 @@ export function Whole({
             <b>
               {tr("优先处理 ·")} {urgent.map((j) => j.name).join(tr("、"))}
             </b>
-            {current.urgentGap > 0 && (
+            {current.requiredGap > 0 && (
               <span>
-                {tr("已计价的紧急项目还差 ¥")}
-                {current.urgentGap}
+                {english ? "Funding gap " : "已报价的保障项目还差 "}
+                {sign}
+                {current.requiredGap}
               </span>
             )}
-            {current.pendingUrgent.length > 0 && (
-              <span>{tr("请先补充紧急项目报价或确认计入")}</span>
+            {current.pendingUrgent.length + current.pendingLocks.length > 0 && (
+              <span>
+                {english
+                  ? "Add missing quotes or include pending items."
+                  : "请补充报价或确认计入。"}
+              </span>
             )}
           </div>
         )}
         {cap !== undefined && (
           <strong className="balance">
-            {current.hold ? tr("已预留") : tr("剩余")} ¥{cap - current.total}
+            {current.hold ? tr("已预留") : tr("剩余")} {sign}
+            {cap - current.total}
           </strong>
         )}
         <p>
           {english
-            ? `${jobs.length} ${itemUnit(jobs.length)} · ${count ? "Subtotal" : "Total"} ¥`
-            : `全屋 ${jobs.length} 项 · 合计 ¥`}
+            ? `${jobs.length} ${itemUnit(jobs.length)} · ${count ? "Subtotal" : "Total"} ${sign}`
+            : `全屋 ${jobs.length} 项 · 合计 ${sign}`}
           {listed}
-          {gap ? tr(" · 还差 ¥") + gap : ""}
+          {gap ? money(" · 还差 ¥") + gap : ""}
           {count ? " · " + count + tr(" 项未报价") : ""}
         </p>
       </section>
@@ -172,7 +262,8 @@ export function Whole({
                 >
                   {j.activity}
                   <small>
-                    {j.name} · ¥{j.price}
+                    {j.name} · {sign}
+                    {j.price}
                   </small>
                 </button>
               ))}
@@ -228,11 +319,15 @@ export function Whole({
             </button>
           )}
         <p>
-          {tr(
-            "同级先看你标记的项目，再看日常必需的支撑和坐具、长者的使用情况，最后比较价格。",
-          )}{" "}
+          {english
+            ? "Urgent work comes first, then items you protect. Remaining funds go to other work by risk, daily needs and cost."
+            : "先保紧急项目，再保你选的项目。余款按风险、日常需要和报价分配。"}
         </p>
-        <p>{tr("想换一项，在报价里点「同级优先」。")}</p>
+        <p>
+          {english
+            ? "Tap Protect funding again to return to automatic planning."
+            : "再点一次「优先保障」就能取消。"}
+        </p>
       </details>
       {home.spaces.length > 1 && (
         <div
@@ -275,7 +370,9 @@ export function Whole({
         {!chosen.length && (
           <p>
             {current.hold
-              ? tr("先为紧急项目留出预算。")
+              ? english
+                ? "Funds reserved for protected items."
+                : "已为保障项目预留预算。"
               : later.length
                 ? tr("当前预算不够。")
                 : pending.length
@@ -326,6 +423,8 @@ export function Whole({
                   set({
                     ...d,
                     shared: { ...d.shared, [s.id]: e.target.checked },
+                    locked: toggleShared(d.locked, s.id, e.target.checked),
+                    answer: undefined,
                   })
                 }
               />
@@ -343,29 +442,47 @@ export function Whole({
                 <h3>{j.name}</h3>
               </div>
               {amount(
-                tr("报价（元）"),
-                d.prices?.[j.id] ?? "",
+                money("报价（元）"),
+                d.prices?.[j.id] ?? samplePrice(d, j.id) ?? "",
                 j.reference ? tr("参考 ") + j.reference : tr("未报价"),
                 (v) => set({ ...d, prices: { ...d.prices, [j.id]: v } }),
               )}
+              <small className="origin">
+                {d.prices?.[j.id]
+                  ? english
+                    ? "Your quote"
+                    : "家属报价"
+                  : j.price === undefined
+                    ? tr("未报价")
+                    : d.examples
+                      ? english
+                        ? "Sample price"
+                        : "示例价"
+                      : english
+                        ? "Reference price"
+                        : "参考价"}
+                {d.examples && d.prices?.[j.id] !== undefined && (
+                  <button
+                    className="blue"
+                    onClick={() => {
+                      const prices = { ...d.prices },
+                        ready = { ...d.ready };
+                      delete prices[j.id];
+                      delete ready[j.id];
+                      set({ ...d, prices, ready, answer: undefined });
+                    }}
+                  >
+                    {english ? "Restore sample" : "恢复示例价"}
+                  </button>
+                )}
+              </small>
               <div className="quote-actions">
-                <button
-                  className="prefer"
-                  aria-pressed={!!j.first}
-                  onClick={() =>
-                    set({
-                      ...d,
-                      answer: undefined,
-                      first: { ...d.first, [j.id]: !j.first },
-                    })
-                  }
-                >
-                  {tr("同级优先")}{" "}
-                </button>
+                {priority(j)}
                 <label>
                   {tr("计入试算")}{" "}
                   <input
                     type="checkbox"
+                    disabled={!!j.locked}
                     checked={j.ready}
                     onChange={(e) =>
                       set({
@@ -389,8 +506,8 @@ export function Whole({
                   ? "No budget limit."
                   : "预算不限。"
                 : english
-                  ? `Budget stays at ¥${cap}. Only prices change.`
-                  : `预算仍是 ${cap} 元，只调整报价。`}
+                  ? `Budget stays at ${sign}${cap}. Only prices change.`
+                  : `预算仍是 ${sign}${cap}，只调整报价。`}
             </p>
             {[cases[0], cases[2]].map((c) => {
               const lost = jobs.filter(
@@ -409,7 +526,8 @@ export function Whole({
                       : c.percent === 70
                         ? "降价 30%"
                         : "涨价 30%"}{" "}
-                    · ¥{c.total}
+                    · {sign}
+                    {c.total}
                   </b>
                   <br />
                   {lost.length > 0 && (

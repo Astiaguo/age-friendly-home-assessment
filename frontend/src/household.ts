@@ -9,6 +9,7 @@ import {
 } from "./api";
 
 export type Space = {
+  frames?: import("./PhotoNotes").Frame[];
   id: string;
   room: Room;
   displayName?: string;
@@ -26,6 +27,7 @@ export type Snapshot = {
   spaces: Space[];
 };
 export type Resident = {
+  difficulties?: import("./Difficulties").Difficulty[];
   activities?: Record<string, Record<string, string>>;
   incidents?: Record<string, string[]>;
   id: string;

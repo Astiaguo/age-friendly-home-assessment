@@ -74,7 +74,7 @@ test("quote on narrow phone", async ({ page }, info) => {
   await expect(page.getByText("预计花费 ¥99")).toBeVisible();
   await page.getByText("报价 ±30% 试算").click();
   await expect(page.getByText(/涨价 30% · ¥0/)).toBeVisible();
-  await expect(page.getByText("预算仍是 100 元，只调整报价。")).toBeVisible();
+  await expect(page.getByText("预算仍是 ¥100，只调整报价。")).toBeVisible();
   await expect(page.getByText(/单项报价变多少/)).toHaveCount(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -187,7 +187,7 @@ test("four bathroom quotes survive step six, shortfall and return", async ({
   const button = page
     .locator(".quote-item")
     .filter({ hasText: "调整马桶高度" })
-    .getByRole("button", { name: "同级优先" });
+    .getByRole("button", { name: "优先保障" });
   await expect(page.locator(".deferred-jobs")).toContainText("调整马桶高度");
   const call = page.waitForResponse(
     (r) =>
@@ -195,7 +195,7 @@ test("four bathroom quotes survive step six, shortfall and return", async ({
       r
         .request()
         .postDataJSON()
-        .jobs.some((j: { first: boolean }) => j.first),
+        .jobs.some((j: { locked: boolean }) => j.locked),
   );
   await button.click();
   expect((await (await call).json()).cases[1].ids).toContain("s1-W01");
@@ -389,4 +389,43 @@ test("verification includes missing quotes and excluded work", () => {
   expect(allocationMatches(e, e)).toBe(true);
   expect(allocationMatches(e, { ...e, unpriced: ["unknown"] })).toBe(false);
   expect(allocationMatches(e, { ...e, excluded: ["deferred"] })).toBe(false);
+});
+
+test("funding locks across rooms, unknown prices and multiple locks", () => {
+  const work = [
+    {
+      id: "bath",
+      name: "bath",
+      level: 1,
+      locked: true,
+      price: 600,
+      ready: true,
+    },
+    { id: "bed", name: "bed", level: 2, price: 200, ready: true },
+    { id: "free", name: "free", level: 1, price: 0, ready: true },
+  ];
+  const [low, base, high] = plan(work, 600).cases;
+  expect([...base.ids]).toEqual(["bath", "free"]);
+  expect(low.ids.has("bath")).toBeTruthy();
+  expect(high.requiredGap).toBe(180);
+  expect(high.reserved).toBe(600);
+  expect([...high.ids]).toEqual(["free"]);
+  const pending = plan(
+    [{ ...work[0], price: undefined }, ...work.slice(1)],
+    800,
+  ).cases[1];
+  expect(pending.pendingLocks).toEqual(["bath"]);
+  expect(pending.reserved).toBe(800);
+  const both = plan(
+    work.map((j) => ({ ...j, locked: true })),
+    700,
+  ).cases[1];
+  expect(both.requiredGap).toBe(100);
+  expect(both.total + both.reserved).toBe(700);
+  expect(
+    plan(
+      work.map((j) => ({ ...j, locked: false })),
+      600,
+    ).cases[1].ids.has("bed"),
+  ).toBeTruthy();
 });

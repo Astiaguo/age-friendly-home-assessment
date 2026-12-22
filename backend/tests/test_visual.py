@@ -63,6 +63,7 @@ def test_support_in_view_and_reported_but_unreachable(monkeypatch):
         return {k: "yes" if k in ("toilet_grip", "wash_mat") else "no" for k in fields}
 
     monkeypatch.setattr("src.local_vision.request", fake)
+    monkeypatch.setattr("src.local_vision.locate", lambda *_: [])
     result = observe("jpeg", "bathroom", hazards("bathroom"), True)
     assert set(result["answers"].values()) == {"unclear"}
     answers = result["answers"] | {"no_toilet_grab_bar": False}
@@ -84,3 +85,22 @@ def test_support_in_view_and_reported_but_unreachable(monkeypatch):
         assert rows["W02"]["status"] == expected
         assert rows["W02"]["fact"] == "马桶旁有扶手"
         assert rows["W02"]["visual"] and rows["W03"]["status"] == "Q"
+
+
+def test_locations_filter_unseen_invalid_and_overlapping():
+    from src.visual import locations
+
+    point = {"code": "hob", "x": 200, "y": 510}
+    seen = ["hob", "pendant"]
+    assert locations(
+        [
+            point,
+            point,
+            None,
+            dict(point, x=-1),
+            dict(point, code="toilet"),
+            dict(point, y=True),
+        ],
+        seen,
+    ) == [point]
+    assert not locations([point, dict(point, code="pendant", x=215)], seen)

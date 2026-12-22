@@ -5,6 +5,7 @@ import {
   type Snapshot,
 } from "./household";
 import {
+  samplePrice,
   dilemma,
   order,
   plan,
@@ -14,10 +15,10 @@ import {
   type Job,
 } from "./planning";
 
-export const policy = "whole-urgent-v2";
+export const policy = "whole-reserve-v3";
 export function decideBudget(home: Snapshot, result: HomeReport, d: Draft) {
   const raw = tasks(home, result, d);
-  const limit = d.limit ?? "2000";
+  const limit = d.limit ?? (d.currency === "USD" ? "400" : "2000");
   const cap = limit ? Number(limit) : undefined;
   const { jobs, question } = dilemma(
     raw,
@@ -30,11 +31,12 @@ export function decideBudget(home: Snapshot, result: HomeReport, d: Draft) {
 export function allocationInput(jobs: Job[], limit?: number) {
   return {
     limit: limit ?? null,
-    jobs: jobs.map(({ id, price, level, ready, first, tie, need }) => ({
+    jobs: jobs.map(({ id, price, level, ready, locked, first, tie, need }) => ({
       id,
       price: price ?? null,
       level,
       ready,
+      locked,
       first,
       tie,
       need,
@@ -62,6 +64,8 @@ export function expectedAllocation(
       protected: [...c.protectedIds],
       reserved_cents: Math.round(c.reserved * 100),
       urgent_gap_cents: Math.round(c.urgentGap * 100),
+      required_gap_cents: Math.round(c.requiredGap * 100),
+      pending_locks: c.pendingLocks,
       pending_urgent: c.pendingUrgent,
     })),
     unpriced: jobs
@@ -81,6 +85,7 @@ export function decisionRecord(home: Snapshot, result: HomeReport, d: Draft) {
   const before = plan(raw, cap).cases[1];
   return {
     policy,
+    currency: d.currency ?? "CNY",
     checks: Object.fromEntries(
       home.spaces.map((s) => [s.id, result.reports[s.id].checks]),
     ),
@@ -98,9 +103,11 @@ export function decisionRecord(home: Snapshot, result: HomeReport, d: Draft) {
       ...j,
       quoteSource: d.prices?.[j.id]
         ? "family"
-        : j.reference !== undefined
-          ? "reference"
-          : "none",
+        : d.prices?.[j.id] === undefined && samplePrice(d, j.id) !== undefined
+          ? "sample"
+          : j.reference !== undefined
+            ? "reference"
+            : "none",
       disposition:
         j.price === undefined
           ? "unpriced"
@@ -109,7 +116,9 @@ export function decisionRecord(home: Snapshot, result: HomeReport, d: Draft) {
             : now.ids.has(j.id)
               ? "selected"
               : now.protectedIds.has(j.id)
-                ? "reserved_for_urgent"
+                ? now.pendingUrgent.length || now.urgentGap
+                  ? "reserved_for_urgent"
+                  : "reserved_for_priority"
                 : "over_budget",
       change:
         before.ids.has(j.id) === now.ids.has(j.id)
@@ -154,6 +163,10 @@ export function downloadDecision(
     origins: Object.fromEntries(
       home.spaces.map((s) => [s.id, s.origins ?? {}]),
     ),
+    markers: home.spaces.map((s) => ({
+      id: s.id,
+      frames: s.frames?.map(({ marks, number }) => ({ marks, number })),
+    })),
     assessment: assessment(home, person),
     draft: d,
     decision: decisionRecord(home, result, d),

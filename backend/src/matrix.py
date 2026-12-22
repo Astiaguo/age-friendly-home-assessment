@@ -71,6 +71,25 @@ def evaluate(space, person, choices):
         for ident in [key, key + "b"] if key == "W08" else [key]:
             title = rule.title + ({"W08": " · 便位", "W08b": " · 洗浴"}.get(ident, ""))
             hints = [v for t, v in tags.items() if t in rule.focus.split()[0]]
+            # Additional device-specific checks only break ties for confirmed problems.
+            if any(key in catalog["deviceFocus"].get(c, []) for c in person.conditions):
+                hints.append("使用辅助器具")
+            direct = [
+                item["zh"]
+                for code, item in catalog["difficulties"].items()
+                if code in person.difficulties and key in item["rules"]
+            ]
+            if (
+                person.transfer in ("support", "assisted")
+                and key in catalog["difficulties"]["rise"]["rules"]
+            ):
+                direct.append("起坐需要支撑或协助")
+            if (
+                person.balance == "unsteady"
+                and key in catalog["difficulties"]["turn"]["rules"]
+            ):
+                direct.append("转身不稳或有跌倒史")
+            hints = list(dict.fromkeys(direct + hints))
             # Keep every affirmative observation, even if another fact drives grading.
             # A missing aid is observable independently of whether this resident needs it.
             field = LINKS.get(key)
@@ -158,7 +177,7 @@ def evaluate(space, person, choices):
             # Ordinal tie-break only. A profile cannot create a new hazard.
             need = 0
             if status in (1, 2, 3):
-                if selected and key in {"W02", "W04", "W05", "R03", "T06"}:
+                if direct or (selected and key in {"W02", "W04", "W05", "R03", "T06"}):
                     need = 2
                 elif hints:
                     need = 1
@@ -172,6 +191,7 @@ def evaluate(space, person, choices):
                     reason=reason,
                     need=need,
                     hints=hints,
+                    direct=direct,
                     fact=fact,
                     observed=observed,
                     visual=visual.get(key),

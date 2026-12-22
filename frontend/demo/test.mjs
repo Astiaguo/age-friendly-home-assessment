@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 const browser = await chromium.launch();
@@ -100,7 +101,67 @@ try {
       assert.equal(await page.locator(".photoLink").count(), 1);
     }
     await step();
+    const currency = page.getByLabel(zh ? "币种" : "Currency");
+    assert.equal(await currency.inputValue(), zh ? "CNY" : "USD");
     const limit = page.locator(".amount input").first();
+    if (!zh) {
+      if (i === 1) {
+        await page.locator(".compare summary").click();
+        const selected = page.locator(".selected-jobs");
+        const prior = await selected.innerText();
+        for (const label of [
+          "Need support to stand or transfer",
+          "Hard to see the floor, steps or worktop",
+        ])
+          await page.getByLabel(label).check();
+        assert.match(await selected.innerText(), /Add a grab bar/);
+        assert.match(await selected.innerText(), /Add a night light/);
+        assert.doesNotMatch(await selected.innerText(), /Clear the path/);
+        assert.notEqual(await selected.innerText(), prior);
+        for (const label of [
+          "Need support to stand or transfer",
+          "Hard to see the floor, steps or worktop",
+        ])
+          await page.getByLabel(label).uncheck();
+        await page.locator(".compare summary").click();
+      }
+      await limit.fill("147");
+      await currency.selectOption("CNY");
+      assert.equal(await limit.inputValue(), "800");
+      await currency.selectOption("USD");
+      assert.equal(await limit.inputValue(), "147");
+      await currency.selectOption("CNY");
+    }
+    if (!zh) {
+      const grab = page
+        .locator(".allocation-line")
+        .filter({ hasText: "Add a grab bar" });
+      const button = grab.locator(".prefer");
+      await page.locator(".compare summary").click();
+      const needs = [
+        "Need support to stand or transfer",
+        "Need more room to pass or turn",
+        "Hard to see the floor, steps or worktop",
+      ];
+      for (const label of needs) await page.getByLabel(label).check();
+      const spent = async () =>
+        (await page.locator("h2[aria-live]").innerText()).split("¥")[1];
+      assert.equal(await spent(), "580");
+      await button.click();
+      assert.equal(await spent(), "800");
+      assert.match(
+        await page.locator(".selected-jobs").innerText(),
+        /Add a grab bar/,
+      );
+      await limit.fill("500");
+      assert.equal(await spent(), "0");
+      assert.match(await page.locator(".urgent-reserve").innerText(), /¥100/);
+      await limit.fill("800");
+      await button.click();
+      assert.equal(await spent(), "580");
+      for (const label of needs) await page.getByLabel(label).uncheck();
+      await page.locator(".compare summary").click();
+    }
     for (const cap of [0, 300, 600, 800, 1000, 20000]) {
       await limit.fill(String(cap));
       const total = Number(
@@ -136,7 +197,12 @@ try {
       await page.locator(".compare summary").click();
       const download = page.waitForEvent("download");
       await page.getByText("Save decision record (.json)").click();
-      assert.equal((await download).suggestedFilename(), "sample-plan.json");
+      const file = await download;
+      assert.equal(file.suggestedFilename(), "sample-plan.json");
+      const record = JSON.parse(await readFile(await file.path(), "utf8"));
+      assert.equal(record.decision.currency, "CNY");
+      assert(record.decision.ledger.some((j) => j.quoteSource === "sample"));
+      assert(!JSON.stringify(record).includes("data:image"));
       await limit.fill("20000");
     }
     const quote = page.locator(".quote-item input").first();

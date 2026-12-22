@@ -33,6 +33,7 @@ The [web demo](frontend/demo) uses five pre-annotated photos and editable sample
 
 - **Reuse room observations.** Change the resident without repeating the photo review. The bedroom and living room share an activity group but keep separate answers.
 - **Separate evidence from spending.** A photo can show a rail. Its load capacity needs confirmation. Unconfirmed findings stay out of paid work.
+- **Protect funding.** Select a task in the household plan to fund it after urgent work and before automatic suggestions. Tap again to release it.
 - **Handle a shortfall.** If an urgent repair costs ¥800 and the budget is ¥600, reserve ¥600 and show the ¥200 gap. Free actions remain available.
 - **Explain changes.** Recalculate the plan at −30% and +30% prices with the budget held fixed. A [decision record](frontend/src/decision.ts) captures the inputs and results for [replay](frontend/tests/replay.js).
 
@@ -96,6 +97,7 @@ The original team prototype received third prize in the interactive space track 
 
 - **房间信息可以复用。** 切换长者无需重新核对照片。卧室和客厅共用一组规则，各自保留回答。
 - **区分观察和支出。** 照片能看到扶手，承重能力仍需确认。未确认的问题不会直接计入付费改造。
+- **优先保障。** 在全屋清单中点选项目，先安排紧急项目，再安排你选的项目。再点一次即可取消。
 - **预留紧急费用。** 紧急维修需要 800 元，预算只有 600 元时，系统会预留 600 元并显示还差 200 元，免费项目仍可安排。
 - **解释方案变化。** 保持预算不变，将报价分别下调和上调 30%，重新计算项目清单。[决策记录](frontend/src/decision.ts)保存输入和结果，支持[回放](frontend/tests/replay.js)。
 

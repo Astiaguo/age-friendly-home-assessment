@@ -39,8 +39,8 @@ The browser promotes active grades 1–3 to tasks. Zero, unknown, unanswered and
 
 ## Allocation and its limits
 
-1. Sort eligible tasks by descending grade, household priority and functional need, then increasing cost and stable identifiers. The cheapest prefix minimizes cost for a fixed count *within that subgroup*. A household preference can reduce total item count.
-2. For a finite budget, protect outstanding grade 3 work first. Pending urgent quotes also hold the remaining funds. Free actions still fit. If the limit is blank, price all eligible work and display pending items separately.
+1. Fund grade 3 first, then user-protected items, then automatic suggestions. Within each group, sort by descending grade, same-grade preference and functional need, then increasing cost and stable identifiers. The cheapest prefix minimizes cost for a fixed count *within that subgroup*. A household preference can reduce total item count.
+2. For a finite budget, protect outstanding grade 3 work first. Pending urgent quotes also hold the remaining funds. Once urgent work is funded, protect the remaining selected items. A missing quote or shortfall in this group pauses other paid suggestions. User selections do not alter risk grades. Free actions still fit. If the limit is blank, price all eligible work and display pending items separately.
 3. The client tests up to 14 activity types for one-for-one alternatives within the same non-urgent grade. Suppress the question if it would displace multiple projects or leave urgent work outstanding. The user can keep the original plan.
 4. The browser computes a responsive local result. The Python endpoint independently checks the three scenarios. The browser displays its local plan even if the service is unavailable or disagrees. The export records verification status. The assessment step itself still requires FastAPI.
 
@@ -48,7 +48,7 @@ One server allocation takes O(n log n) time and O(n) space for n tasks. The clie
 
 ## Reproduction and data handling
 
-[Replay](紧急资金与决策回放.md) starts from accepted structured facts. It checks the chosen rule results, task membership, household preference and price outcomes against the same policy version. The current policy is `whole-urgent-v2`. Older snapshots with a global shared-device flag require the older implementation. No photos or raw notes are in the export. Clinical and financial details can still be sensitive.
+[Replay](紧急资金与决策回放.md) starts from accepted structured facts. It checks the chosen rule results, task membership, household preference and price outcomes against the same policy version. The current policy is `whole-reserve-v3`. Older snapshots with a global shared-device flag require the older implementation. No photos or raw notes are in the export. Clinical and financial details can still be sensitive.
 
 [Vision evaluation](../backend/eval/local.py) uses the first pass for classification and three passes for stability. Positive means hazard present. Conditional precision and recall use classified cases. Operational recall also counts abstentions on positive labels as misses. The operational false-positive denominator includes abstained negatives. Household overlap and repeated file paths are rejected. Different copies of the same photograph still require dataset review.
 

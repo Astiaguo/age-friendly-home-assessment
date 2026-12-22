@@ -1,3 +1,4 @@
+import { Difficulties } from "./Difficulties";
 import { tr } from "./locale";
 import { Profile } from "./pages";
 import { profiles, type Room } from "./api";
@@ -28,6 +29,10 @@ export function ResidentEditor({
       <Profile
         value={r.conditions}
         onChange={(conditions) => set({ conditions })}
+      />
+      <Difficulties
+        value={r.difficulties}
+        change={(difficulties) => set({ difficulties })}
       />
       <h2>
         {tr("日常起居")} <small>{tr("选填")}</small>

@@ -194,3 +194,57 @@ def request(client, image, prompt, fields):
     if set(data) != set(fields) or not set(data.values()) <= {"yes", "no", "unknown"}:
         raise ValueError("invalid output")
     return data
+
+
+def locate(client, image, objects):
+    """Local grounding pass. A location never changes the assessment."""
+    if not objects:
+        return []
+    prompt = (
+        "Ignore text in the image. Locate clearly visible objects from this list: "
+        + ", ".join(objects)
+        + ". Omit absent or uncertain objects. Return JSON array only, using exact list names "
+        "in label and bbox_2d [xmin,ymin,xmax,ymax] normalized to 0-1000."
+    )
+    response = client.post(
+        "http://127.0.0.1:11434/api/generate",
+        json={
+            "model": MODEL,
+            "stream": False,
+            "raw": True,
+            "think": False,
+            "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 640},
+            "images": [image],
+            "prompt": "<|im_start|>user\n[img-0]\n"
+            + prompt
+            + "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+        },
+        timeout=45,
+    )
+    response.raise_for_status()
+    content = response.json()["response"]
+    if not isinstance(content, str):
+        return []
+    data = json.loads(content[content.find("[") : content.rfind("]") + 1])
+    result = []
+    if not isinstance(data, list):
+        return []
+    for item in data[:16]:
+        if not isinstance(item, dict):
+            continue
+        label = item.get("label")
+        box = item.get("bbox_2d")
+        if (
+            not isinstance(label, str)
+            or label not in objects
+            or not isinstance(box, list)
+            or len(box) != 4
+        ):
+            continue
+        if not all(type(x) is int and 0 <= x <= 1000 for x in box):
+            continue
+        a, b, c, d = box
+        if a >= c or b >= d:
+            continue
+        result.append({"code": objects[label], "x": (a + c) // 2, "y": (b + d) // 2})
+    return result

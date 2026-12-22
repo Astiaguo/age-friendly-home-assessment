@@ -10,7 +10,10 @@ import {
   type Hazard,
   type Room,
 } from "./api";
+import type { Mark } from "./PhotoNotes";
 type Check = {
+  points?: Mark[];
+  labels?: Record<string, string>;
   status: "ready" | "retake" | "fallback" | "review";
   message?: string;
   provider?: string;
@@ -50,12 +53,15 @@ export function Capture({
     ai: boolean,
     cues?: Record<string, string>,
     visual?: string[],
+    labels?: Check["labels"],
+    points?: Mark[],
   ) => void;
   mode?: "live" | "demo";
   manual: () => void;
   target?: Hazard;
   sample: (a: Answers) => void;
 }) {
+  const [labels, setLabels] = useState<Check["labels"]>();
   const [checks, quality] = useState<Quality>({});
   const [msg, setMsg] = useState("");
   const [host, setHost] = useState("");
@@ -80,7 +86,7 @@ export function Capture({
     );
     setReady(false);
     setFallback(false);
-    const timer = setTimeout(() => ctrl.abort(), provider ? 120000 : 15000);
+    const timer = setTimeout(() => ctrl.abort(), provider ? 170000 : 15000);
     try {
       const url = typeof data === "string" ? data : await resize(data);
       if (pending.current !== ctrl) return;
@@ -96,13 +102,21 @@ export function Capture({
         ctrl.signal,
       );
       if (pending.current !== ctrl) return;
+      if (res.labels) setLabels(res.labels);
       if (res.checks) quality(res.checks);
       if (res.status === "retake") {
         setMsg(tr(res.message!));
         return;
       }
       if (res.status === "review" && res.answers) {
-        review(res.answers, true, res.cues, res.visual);
+        review(
+          res.answers,
+          true,
+          res.cues,
+          res.visual,
+          res.labels ?? labels,
+          res.points,
+        );
         return;
       }
       setReady(true);
@@ -178,7 +192,9 @@ export function Capture({
           )}
           <button
             className={host ? "link" : "primary"}
-            onClick={() => review(initial(room), false)}
+            onClick={() =>
+              review(initial(room), false, undefined, undefined, labels)
+            }
           >
             {tr("对照照片手动核对")}{" "}
           </button>

@@ -12,6 +12,7 @@ import {
   type Answers,
   type Hazard,
 } from "./api";
+import { PhotoNotes, makeFrame, type Mark } from "./PhotoNotes";
 import { Capture, Review } from "./capture";
 import { Budget, Icon } from "./pages";
 import { Summary } from "./report";
@@ -242,6 +243,8 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
     source: Space["source"],
     cues?: Record<string, string>,
     visual?: string[],
+    labels?: Record<string, string>,
+    points?: Mark[],
   ) {
     const base: Space = pending ?? {
       id:
@@ -252,10 +255,24 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
       source,
       answers: source === "sample" ? answers : initial(kind),
     };
+    const frames =
+      photo && labels
+        ? [
+            ...(base.frames ?? []),
+            makeFrame(
+              photo,
+              (base.photoCount ?? 0) + 1,
+              labels,
+              visual ?? [],
+              points ?? [],
+            ),
+          ]
+        : base.frames;
     if (source === "vision") {
       const merged = mergePhoto(base, answers, target);
       setPending({
         ...merged.next,
+        frames,
         visual: [...new Set([...(base.visual ?? []), ...(visual ?? [])])],
         cues: { ...base.cues, ...cues },
       });
@@ -263,6 +280,7 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
     } else
       setPending({
         ...base,
+        frames,
         photoCount: (base.photoCount ?? 0) + (photo ? 1 : 0),
       });
     aim(undefined);
@@ -379,7 +397,16 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
           ? tr("AI 辅助 · 经用户核对")
           : tr("住宅自查 · 用户填写"),
       report && !hasWork ? tr("补充或修改回答") : tr("下一步"),
-      () => (hasWork ? go(legacy ? "budget" : "whole") : editSpace()),
+      () => {
+        if (!hasWork) return editSpace();
+        if (legacy && english) {
+          invalidate();
+          showLegacy(false);
+          go("whole");
+          return;
+        }
+        go(legacy ? "budget" : "whole");
+      },
     ],
     whole: [
       tr("全屋改造预算"),
@@ -451,8 +478,15 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
                 save("");
                 review(initial(kind), "manual");
               }}
-              review={(a, ai, cues, visual) =>
-                review(a, ai ? "vision" : "manual", cues, visual)
+              review={(a, ai, cues, visual, labels, points) =>
+                review(
+                  a,
+                  ai ? "vision" : "manual",
+                  cues,
+                  visual,
+                  labels,
+                  points,
+                )
               }
               sample={(a) => {
                 save("");
@@ -462,12 +496,37 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
           )}
           {step === "review" && pending && (
             <>
-              {photo && (
-                <img
-                  className="review"
-                  src={photo}
-                  alt={tr("当前核对的房间照片")}
+              {pending.frames?.length ? (
+                <PhotoNotes
+                  key={pending.frames.length}
+                  space={pending}
+                  save={(s, k, conflict) => {
+                    setPending(s);
+                    const origin = english ? "Photo pin" : "照片标注";
+                    const rest = proposals.filter(
+                      (p) =>
+                        p.feature !== k ||
+                        !(
+                          p.origin.startsWith(tr("照片 ")) ||
+                          p.origin === origin
+                        ),
+                    );
+                    if (
+                      conflict &&
+                      !rest.some((p) => p.feature === conflict && p.value)
+                    )
+                      rest.push({ feature: conflict, value: true, origin });
+                    propose(rest);
+                  }}
                 />
+              ) : (
+                photo && (
+                  <img
+                    className="review"
+                    src={photo}
+                    alt={tr("当前核对的房间照片")}
+                  />
+                )
               )}
               <FamilyNotes
                 space={pending}
@@ -625,7 +684,11 @@ function Session({ example, exit }: { example: boolean; exit: () => void }) {
               person={person}
               home={home}
               result={result}
-              d={plans[person.resident.id] ?? {}}
+              d={
+                plans[person.resident.id] ?? {
+                  currency: english ? "USD" : "CNY",
+                }
+              }
               set={(d) => setPlans({ ...plans, [person.resident.id]: d })}
             />
           )}

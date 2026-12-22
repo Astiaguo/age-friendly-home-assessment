@@ -1,4 +1,14 @@
 export default {
+  灶具: "Cooktop",
+  吊柜或高层置物架: "Upper cabinets or shelves",
+  吊灯: "Pendant light",
+  "起身或移位需要借力": "Need support to stand or transfer",
+  "转身或跨步时不稳": "Unsteady when turning or stepping",
+  "通过或转弯时空间不够": "Need more room to pass or turn",
+  "够高处或弯腰取物困难": "Difficulty reaching or bending",
+  "站一会儿就需要坐下": "Need to sit after standing briefly",
+  "看不清地面、台阶或操作区": "Hard to see the floor, steps or worktop",
+
   改善排水: "Improve drainage",
   一般: "Routine",
   优先: "Priority",

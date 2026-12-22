@@ -36,6 +36,7 @@ test("public walkthrough with synthetic observations", async ({
   await expect(page.locator("h1")).toHaveText("Bathroom report");
   await shot("report");
   await click("Next");
+  await page.getByLabel("Currency").selectOption("CNY");
   await page.getByText("Edit quotes").click();
   await page
     .locator(".quote-item")

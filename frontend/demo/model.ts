@@ -1,3 +1,4 @@
+import { matches, type Difficulty } from "../src/Difficulties";
 import matrix from "../../backend/rules/matrix.json";
 import policy from "./private/policy.json";
 
@@ -104,6 +105,7 @@ export function assess(
   conditions: Condition[],
   answers: Record<string, string>,
   revision: number,
+  difficulties: Difficulty[] = [],
 ) {
   const home: Snapshot = {
     mode: "demo",
@@ -129,10 +131,11 @@ export function assess(
         不涉及此活动: "NA",
       };
       const status = levels[reason];
+      const direct = matches(difficulties, k);
       const need =
         Number(status) > 0
           ? Math.max(
-              modifier.base,
+              direct.length ? 2 : modifier.base,
               Number(
                 modifier.boost.some((t) => conditions.some((c) => c === t)),
               ),
@@ -148,7 +151,8 @@ export function assess(
         need,
         options: options(k),
         observed: {},
-        hints: [],
+        hints: direct,
+        direct,
         fact: "",
       };
     });

@@ -24,7 +24,7 @@ test("English by default and persistent language preference", async ({
   await page.getByLabel("语言").selectOption("en");
   await page.getByText("Try a bathroom example").click();
   await page.getByText("Next", { exact: true }).click();
-  await expect(page.getByText("Planned ¥195")).toBeVisible();
+  await expect(page.getByLabel("Home budget (USD)")).toBeVisible();
   await check(page);
 });
 test("English review to household budget", async ({ page }) => {
@@ -62,9 +62,9 @@ test("English review to household budget", async ({ page }) => {
   await check(page);
   await page.getByText("Next", { exact: true }).click();
   await page.getByText("Edit quotes").click();
-  await page.getByLabel("Home budget (CNY)").fill("300");
+  await page.getByLabel("Home budget (USD)").fill("300");
   const row = page.locator(".quote-item").filter({ hasText: "Add a grab bar" });
-  await row.getByLabel("Quote (CNY)").fill("180");
+  await row.getByLabel("Quote (USD)").fill("180");
   await expect(page.locator(".selected-jobs")).toContainText("Add a grab bar");
   await page.getByText("What if prices change by ±30%?").click();
   await page.screenshot({
@@ -86,6 +86,7 @@ test("English and Chinese keep the same quotes and priorities", async ({
     await click(chinese ? "先看浴室示例" : "Try a bathroom example");
     await click(chinese ? "按家人情况评估" : "Personalize report");
     await click(chinese ? "下一步" : "Next");
+    if (!chinese) await page.getByLabel("Currency").selectOption("CNY");
     await page
       .getByLabel(chinese ? "全屋预算（元）" : "Home budget (CNY)")
       .fill("300");

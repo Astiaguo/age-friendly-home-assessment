@@ -32,6 +32,8 @@ def test_split_and_boundaries():
         "reserved_cents": 0,
         "urgent_gap_cents": 0,
         "pending_urgent": [],
+        "pending_locks": [],
+        "required_gap_cents": 0,
         "protected": [],
         "ids": ["bar", "mat", "light"],
         "deferred": ["drain"],
@@ -137,3 +139,27 @@ def test_urgent_protection_and_release():
     jobs[-1].price = None
     assert run(1000)[1].protected == ["lamp"]
     assert not run(None)[1].protected
+
+
+def test_locks_do_not_change_grades_or_spend_emergency_reserve():
+    tasks = [
+        Task(id="urgent", level=3, price=200, ready=True),
+        Task(id="ordinary", level=2, price=50, ready=True),
+        Task(id="locked", level=1, price=600, ready=True, locked=True),
+        Task(id="free", level=1, price=0, ready=True),
+    ]
+
+    def run(cap):
+        return allocate(AllocationRequest(limit=cap, jobs=tasks)).cases
+
+    low, base, high = run(800)
+    assert low.ids == ["urgent", "locked", "ordinary", "free"]
+    assert base.ids == ["urgent", "locked", "free"]
+    assert high.ids == ["urgent", "free"]
+    assert high.required_gap_cents == 24000 and high.reserved_cents == 54000
+    assert run(100)[1].ids == ["free"]
+    tasks[2].price = None
+    pending = run(800)[1]
+    assert pending.pending_locks == ["locked"] and pending.ids == ["urgent", "free"]
+    tasks[2].locked = False
+    assert run(800)[1].ids == ["urgent", "ordinary", "free"]

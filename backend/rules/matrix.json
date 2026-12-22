@@ -1,5 +1,81 @@
 {
-  "version": "matrix-1.1",
+  "version": "matrix-1.2",
+  "deviceFocus": {
+    "cane": ["S03", "T06", "W02", "W04"],
+    "walker": ["R06", "T06", "W02", "W04", "T08"],
+    "wheelchair": ["R06", "W02", "W04", "T11", "R07", "W06", "K01", "R08", "Y02"]
+  },
+  "difficulties": {
+    "rise": {
+      "zh": "起身或移位需要借力",
+      "en": "Need support to stand or transfer",
+      "rules": [
+        "R01",
+        "R03",
+        "R06",
+        "W01",
+        "W02",
+        "T08"
+      ]
+    },
+    "turn": {
+      "zh": "转身或跨步时不稳",
+      "en": "Unsteady when turning or stepping",
+      "rules": [
+        "W04",
+        "W03",
+        "T02",
+        "T05",
+        "T06",
+        "T04",
+        "S03"
+      ]
+    },
+    "clearance": {
+      "zh": "通过或转弯时空间不够",
+      "en": "Need more room to pass or turn",
+      "rules": [
+        "T01",
+        "T07",
+        "R01",
+        "W09",
+        "K02"
+      ]
+    },
+    "reach": {
+      "zh": "够高处或弯腰取物困难",
+      "en": "Difficulty reaching or bending",
+      "rules": [
+        "K01",
+        "R07",
+        "W06",
+        "R08",
+        "T11",
+        "Y02"
+      ]
+    },
+    "fatigue": {
+      "zh": "站一会儿就需要坐下",
+      "en": "Need to sit after standing briefly",
+      "rules": [
+        "W05",
+        "T08",
+        "K02"
+      ]
+    },
+    "contrast": {
+      "zh": "看不清地面、台阶或操作区",
+      "en": "Hard to see the floor, steps or worktop",
+      "rules": [
+        "T10",
+        "R02",
+        "R05",
+        "K04",
+        "S01",
+        "S02"
+      ]
+    }
+  },
   "rules": {
     "T01": {
       "title": "通道",

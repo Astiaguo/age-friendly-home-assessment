@@ -22,6 +22,7 @@ type Check = {
   action: string;
   need: number;
   hints: string[];
+  direct?: string[];
 };
 export type Checks = Check[];
 const conditional: Record<string, string> = {
@@ -78,6 +79,7 @@ export function Matrix({
     )
     .sort(
       (a, b) =>
+        Number(!!b.direct?.length) - Number(!!a.direct?.length) ||
         Number(!!cue(b) && !!b.hints.length) -
           Number(!!cue(a) && !!a.hints.length) ||
         Number(!!cue(b)) - Number(!!cue(a)) ||
@@ -113,6 +115,11 @@ export function Matrix({
                 : tr(r.title)}
           </div>
           <h2>{plain[r.rule]?.[1] ?? r.action}</h2>
+          {r.direct?.map((h) => (
+            <small className="reported" key={h}>
+              {tr(h)}
+            </small>
+          ))}
           {hasFact(r) && <small className="reported">{tr(r.fact)}</small>}
         </article>
       ))}
